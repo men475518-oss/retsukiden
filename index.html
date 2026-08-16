@@ -64,11 +64,11 @@
     <div class="btn round" id="bLeft">◀</div>
     <div class="btn round" id="bRight">▶</div>
     <div class="btn" id="bCharge">気を貯める</div>
-    <div class="btn round" id="bJump">ジャンプ</div>
+    <div class="btn round" id="bJump">跳/飛</div>
     <div class="btn round" id="bAtk">攻撃</div>
     <div class="btn round" id="bKi">気弾</div>
     <div class="btn round" id="bForm">変身</div>
-    <div class="btn round" id="bSp">必殺技</div>
+    <div class="btn round" id="bSp">溜め波</div>
   </div>
   <div id="mute">♪ON</div>
   <div id="overlay">
@@ -142,9 +142,10 @@ function silhouette(canvas, color){
 const PAL = [
  {O:'#14141f',H:'#171726',S:'#f3c795',G:'#e8720c',U:'#1e4fa0',B:'#2b2b3d',E:'#fff'},
  {O:'#14141f',H:'#ffe14d',S:'#ffd9ac',G:'#f28a17',U:'#2a6ad0',B:'#3a3320',E:'#fff'},
- {O:'#14141f',H:'#bdf2ff',S:'#ffe4c4',G:'#ff9b2e',U:'#3a86e8',B:'#22384a',E:'#fff'}
+ {O:'#14141f',H:'#bdf2ff',S:'#ffe4c4',G:'#ff9b2e',U:'#3a86e8',B:'#22384a',E:'#fff'},
+ {O:'#1a0d12',H:'#fff3d0',S:'#ffdcc0',G:'#c4262c',U:'#40121c',B:'#4a1620',E:'#fff'}
 ];
-const AURA_COL = ['#ff9c2e','#ffe14d','#8ce8ff'];
+const AURA_COL = ['#ff9c2e','#ffe14d','#8ce8ff','#ff3b6a'];
 const P = {};
 P.idle = [
 "....HHHHHH....","...HHHHHHHH...","..HHHHHHHHHH..","..HHSSSSSSHH..",
@@ -201,9 +202,22 @@ P.hurt = [
 "...GGGGGGGG...","...BBBBBBBB...","...GGGGGGGG...","..GGG....GGG..",
 "..UUU....UUU..",".UUU......UUU.","OOOO......OOOO",".............."];
 const PX = 2;
-const PSPR = [0,1,2].map(f => { const o = {};
-  for (const k in P) o[k] = mk(P[k], PAL[f], PX); return o; });
+/* 形態が上がるほど髪が逆立って伸びる */
+const HAIR = [ [],
+ ["...H..HH..H...",
+  "...HH.HH.HH..."],
+ ["..H...HH...H..",
+  "..HH..HH..HH..",
+  "..HHH.HH.HHH.."],
+ [".H....HH....H.",
+  ".HH...HH...HH.",
+  ".HHH..HH..HHH.",
+  ".HHHHHHHHHHHH."] ];
+const PSPR = [0,1,2,3].map(f => { const o = {};
+  for (const k in P) o[k] = mk(HAIR[f].concat(P[k]), PAL[f], PX); return o; });
 const PW = PSPR[0].idle.width, PH = PSPR[0].idle.height;
+/* 髪の分だけ上に伸びるので描画は上へずらす（当たり判定は素の体格のまま） */
+const PYOFF = PSPR.map(s => PH - s.idle.height);
 
 /* ---------------- enemy art ---------------- */
 const E_RUN = [[
@@ -344,7 +358,7 @@ function bgm(dt, si, hot){ if(!AC||muted) return;
   bgmS++; }
 
 /* ---------------- input ---------------- */
-const K={left:0,right:0,jump:0,atk:0,ki:0,sp:0,form:0,charge:0};
+const K={left:0,right:0,jump:0,jumpH:0,atk:0,ki:0,sp:0,form:0,charge:0};
 function hold(id,k){ const el=document.getElementById(id);
   const on=e=>{e.preventDefault(); K[k]=1; el.classList.add('on'); initAudio();};
   const off=e=>{e.preventDefault(); K[k]=0; el.classList.remove('on');};
@@ -354,12 +368,25 @@ function tap(id,k){ const el=document.getElementById(id);
   el.addEventListener('pointerdown',e=>{ e.preventDefault(); K[k]=1;
     el.classList.add('on'); initAudio();
     setTimeout(()=>{K[k]=0; el.classList.remove('on');},70); }); }
+/* 押した瞬間は tapK、押しっぱなしは holdK（ジャンプ＝押しっぱなしで舞空術） */
+function tapHold(id,tapK,holdK){ const el=document.getElementById(id);
+  const on=e=>{e.preventDefault(); K[tapK]=1; K[holdK]=1; el.classList.add('on'); initAudio();};
+  const off=e=>{e.preventDefault(); K[holdK]=0; el.classList.remove('on');};
+  el.addEventListener('pointerdown',on); el.addEventListener('pointerup',off);
+  el.addEventListener('pointercancel',off); el.addEventListener('pointerleave',off); }
 hold('bLeft','left'); hold('bRight','right'); hold('bCharge','charge');
-tap('bJump','jump'); tap('bAtk','atk'); tap('bKi','ki'); tap('bSp','sp'); tap('bForm','form');
-const KM={ArrowLeft:'left',ArrowRight:'right',a:'left',d:'right',' ':'jump',
+tapHold('bJump','jump','jumpH');
+tap('bAtk','atk'); tap('bForm','form');
+hold('bKi','ki');    /* 押しっぱなしで気弾連射 */
+hold('bSp','sp');    /* 押しっぱなしで溜め、離して発射 */
+const KM={ArrowLeft:'left',ArrowRight:'right',a:'left',d:'right',
   z:'atk',x:'ki',c:'sp',v:'form',Shift:'charge'};
-addEventListener('keydown',e=>{const k=KM[e.key]; if(k){K[k]=1; initAudio(); e.preventDefault();}});
-addEventListener('keyup',  e=>{const k=KM[e.key]; if(k){K[k]=0; e.preventDefault();}});
+addEventListener('keydown',e=>{
+  if (e.key===' '){ if(!e.repeat){ K.jump=1; } K.jumpH=1; initAudio(); e.preventDefault(); return; }
+  const k=KM[e.key]; if(k){K[k]=1; initAudio(); e.preventDefault();}});
+addEventListener('keyup',  e=>{
+  if (e.key===' '){ K.jumpH=0; e.preventDefault(); return; }
+  const k=KM[e.key]; if(k){K[k]=0; e.preventDefault();}});
 document.getElementById('mute').addEventListener('pointerdown',e=>{
   e.preventDefault(); muted=!muted; e.target.textContent = muted?'♪OFF':'♪ON'; });
 
@@ -444,8 +471,11 @@ function startStage(){
     player:{x:60, y:GY-PH, vx:0, vy:0, dir:1, onGround:false, jumps:0,
       hp:130, maxHp:130, ki:35, maxKi:100, form:0, anim:0, pose:'idle',
       atkT:0, comboT:0, combo:0, hitT:0, invT:0, beamT:0, kiCd:0, spCd:0,
-      formCd:0, chSnd:0, dead:false, stand:null, safeX:60, safeY:GY-PH},
+      formCd:0, chSnd:0, dead:false, stand:null, safeX:60, safeY:GY-PH,
+      fly:false, flyLock:0, dive:false, blinkCd:0, aiT:0, mash:0, prevAtk:0,
+      chg:0, spHold:0, spLv:0, spLock:false},
     enemies:[], shots:[], parts:[], beams:[], pops:[],
+    rings:[], ai:[], clash:null, hitStop:0, pillar:null, speed:0, skyFlash:0,
     spawned:S.spawn.map(()=>false),
     boss:null, bossTrig:false, score:0, clearT:0, bannerT:2.2, bossBanner:0
   };
@@ -467,6 +497,29 @@ function part(x,y,col,n,spd,life){
     G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(life*.5,life),
       max:life,col,sz:rnd(2,4)}); } }
 function pop(x,y,txt,col){ G.pops.push({x,y,txt,col,t:.75}); }
+
+/* ---- 演出ヘルパ ---- */
+/* 衝撃波リング */
+function ring(x,y,r0,r1,col,life,flat,w){
+  G.rings.push({x,y,r:r0,r1,col,t:life,max:life,flat:!!flat,w:w||2.4});
+}
+/* 残像 */
+function afterimg(img,x,y,flip,col,life){
+  G.ai.push({img,x,y,flip,col,t:life||.28,max:life||.28});
+}
+/* 気の圧で舞い上がる小石 */
+function debris(x,y,n,col,spread){
+  const sp = spread||46;
+  for (let i=0;i<n;i++) G.parts.push({x:x+rnd(-sp,sp), y:y+rnd(-4,10),
+    vx:rnd(-26,26), vy:rnd(-170,-60), life:rnd(.5,1.15), max:1.15,
+    col, sz:rnd(2,5), g:-30});
+}
+/* ヒットストップ（アニメ的な一瞬の静止） */
+function freeze(t){ G.hitStop = Math.max(G.hitStop, t); }
+/* 光の柱（変身演出） */
+function pillar(x,col,life){ G.pillar = {x, col, t:life, max:life}; }
+/* 集中線 */
+function speed(t){ G.speed = Math.max(G.speed, t); }
 
 function updatePlats(dt){
   for (const p of G.plats){
@@ -496,79 +549,207 @@ function landOn(o, h, dt){
 }
 
 /* ---------------- player ---------------- */
-const FATK = [1, 1.65, 2.4], FSPD = [1, 1.2, 1.42];
-const FNAME = ['通常','烈気形態','極烈形態'];
+const FATK = [1, 1.65, 2.4, 3.4], FSPD = [1, 1.2, 1.42, 1.62];
+const FNAME = ['通常','烈気形態','極烈形態','烈神形態'];
+const FCOST = [0, 40, 60, 85];              /* 変身に必要な気 */
+const FDRAIN = [0, 3, 9, 17];               /* 変身中の気の消耗 /秒 */
+const FPOWER = [1, 6, 28, 120];             /* 戦闘力の倍率 */
+const FCRY = ['','烈気形態！','極烈形態！！','烈神形態！！！'];
+
+/* 瞬間移動の対象を探す */
+function nearestTarget(minD, maxD){
+  const p = G.player, cx = p.x+PW/2, cy = p.y+PH/2;
+  let best=null, bd=1e9;
+  const list = G.enemies.slice();
+  if (G.boss && G.boss.alive && G.boss.state!=='vanish') list.push(G.boss);
+  for (const e of list){
+    if (!e.alive) continue;
+    const d = Math.hypot((e.x+e.w/2)-cx, (e.y+e.h/2)-cy);
+    if (d>=minD && d<=maxD && d<bd){ bd=d; best=e; }
+  }
+  return best;
+}
+/* 戦闘力（スカウター表示用） */
+function powerLevel(){
+  const p = G.player;
+  return Math.round(740 * FPOWER[p.form] * (1 + p.ki/160));
+}
+
+function transform(lv){
+  const p = G.player;
+  p.form = lv; p.ki -= FCOST[lv]; p.formCd = .7; p.invT = .55+lv*.12;
+  const col = AURA_COL[lv];
+  SFX.form(); freeze(.10 + lv*.05);
+  G.shake = 10+lv*7; G.flash = .3+lv*.2; G.skyFlash = .5+lv*.2;
+  speed(.5+lv*.15);
+  part(p.x+PW/2, p.y+PH/2, col, 30+lv*20, 180+lv*40, .9+lv*.15);
+  debris(p.x+PW/2, GY, 10+lv*8, '#c9b48a', 60+lv*20);
+  for (let i=0;i<2+lv;i++)
+    ring(p.x+PW/2, p.y+PH*.6, 6, 70+i*46+lv*24, col, .5+i*.12);
+  ring(p.x+PW/2, GY, 10, 140+lv*40, col, .6, true, 3);
+  pillar(p.x+PW/2, col, .55+lv*.12);
+  pop(p.x, p.y-16, FCRY[lv], col);
+}
 
 function updatePlayer(dt){
   const p = G.player, S = G.S;
   if (p.dead) return;
-  for (const k of ['atkT','kiCd','spCd','formCd','invT','hitT','beamT','comboT'])
+  for (const k of ['atkT','kiCd','spCd','formCd','invT','hitT','beamT','comboT',
+                   'blinkCd','flyLock'])
     p[k] = Math.max(0, p[k]-dt);
   if (p.comboT <= 0) p.combo = 0;
+  p.mash = Math.max(0, p.mash - dt*1.5);
+  if (K.atk && !p.prevAtk) p.mash = Math.min(2.2, p.mash + .40);
+  p.prevAtk = K.atk;
 
+  /* ---- 変身（四段階） ---- */
   if (K.form && p.formCd <= 0){
-    if (p.form===0 && p.ki>=40){ p.form=1; p.ki-=40; p.formCd=.6; p.invT=.6;
-      SFX.form(); G.shake=10; G.flash=.35;
-      part(p.x+PW/2,p.y+PH/2,AURA_COL[1],40,190,.9);
-      pop(p.x,p.y-14,'烈気形態！','#ffe14d'); }
-    else if (p.form===1 && p.ki>=60){ p.form=2; p.ki-=60; p.formCd=.6; p.invT=.7;
-      SFX.form(); G.shake=16; G.flash=.55;
-      part(p.x+PW/2,p.y+PH/2,AURA_COL[2],60,240,1.1);
-      pop(p.x,p.y-14,'極烈形態！！','#8ce8ff'); }
-    else p.formCd=.3;
+    if (p.form < 3 && p.ki >= FCOST[p.form+1]) transform(p.form+1);
+    else p.formCd = .3;
   }
   if (p.form>0){
-    p.ki -= (p.form===1?3:9)*dt;
+    p.ki -= FDRAIN[p.form]*dt;
     if (p.ki<=0){ p.ki=0; p.form--; SFX.down(); G.shake=6;
+      ring(p.x+PW/2,p.y+PH/2,4,54,'#9fb2e0',.4);
       pop(p.x,p.y-14,'形態解除','#9fb2e0'); }
   }
 
-  const charging = K.charge && p.beamT<=0 && p.atkT<=0;
+  /* ---- 溜め波（押しっぱなしで溜めて離すと発射） ---- */
+  const beaming = p.spHold>0;
+  if (!K.sp) p.spLock = false;   /* 気切れで暴発したら、一度離すまで再溜めしない */
+  if (K.sp && !p.spLock && p.spCd<=0 && p.beamT<=0 && !K.charge && (p.spHold>0 || p.ki>=20)){
+    p.spHold += dt;
+    p.ki = Math.max(0, p.ki - 13*dt);
+    p.spLv = p.spHold<.55 ? 1 : p.spHold<1.25 ? 2 : 3;
+    G.shake = Math.max(G.shake, 1.5+p.spLv*1.4);
+    p.chSnd -= dt; if (p.chSnd<=0){ p.chSnd=.12; SFX.charge(); }
+    /* 手元へ気が集まる */
+    if (Math.random()<.9){
+      const hx = p.x+(p.dir>0?PW+4:-4), hy = p.y+PH*.42;
+      const a = Math.random()*Math.PI*2, r = rnd(28,54);
+      G.parts.push({x:hx+Math.cos(a)*r, y:hy+Math.sin(a)*r,
+        vx:-Math.cos(a)*r*3.2, vy:-Math.sin(a)*r*3.2,
+        life:.3, max:.3, col:AURA_COL[p.form], sz:rnd(2,4), g:0});
+    }
+    if (p.ki<=0){ K.sp=0; p.spLock=true; }
+  }
+  if (!K.sp && p.spHold>0){
+    const lv = p.spLv;
+    if (p.spHold>=.16){
+      const dur = [0,.55,.9,1.35][lv];
+      p.spCd = 1.1; p.beamT = dur;
+      SFX.beam(); G.shake = 10+lv*7; G.flash = .22+lv*.14; freeze(.05+lv*.03);
+      speed(.35+lv*.2);
+      ring(p.x+(p.dir>0?PW:0), p.y+PH*.40, 8, 60+lv*26, AURA_COL[p.form], .4);
+      G.beams.push({x:p.x+(p.dir>0?PW-4:4), y:p.y+PH*.40, dir:p.dir, t:dur, max:dur,
+        dmg:(12+lv*7)*FATK[p.form], th:18+lv*11, col:AURA_COL[p.form], hits:new Map()});
+      pop(p.x, p.y-16, ['','烈気砲！','烈気砲・改！！','極大烈気砲！！！'][lv],
+          AURA_COL[p.form]);
+    }
+    p.spHold = 0; p.spLv = 0;
+  }
+
+  /* ---- 気を貯める ---- */
+  const charging = K.charge && p.beamT<=0 && p.atkT<=0 && !beaming;
   if (charging){
     p.ki = Math.min(p.maxKi, p.ki + 45*dt);
     p.chSnd -= dt; if (p.chSnd<=0){ p.chSnd=.1; SFX.charge(); }
+    p.chg += dt;
     if (Math.random()<.55) G.parts.push({x:p.x+rnd(-10,PW+10), y:p.y+PH+rnd(-4,6),
       vx:rnd(-14,14), vy:rnd(-130,-70), life:.55, max:.55, col:AURA_COL[p.form], sz:rnd(2,4)});
-    G.shake = Math.max(G.shake,2);
-  } else p.ki = Math.min(p.maxKi, p.ki + 2*dt);
+    /* 気の圧で地面が砕け、小石が舞い上がる */
+    if (p.chg > .3){
+      p.chg = 0;
+      const gy = p.onGround ? p.y+PH : GY;
+      ring(p.x+PW/2, gy, 8, 60+p.form*26, AURA_COL[p.form], .45, true, 2);
+      if (p.onGround) debris(p.x+PW/2, gy, 3+p.form*2, '#c9b48a', 40);
+    }
+    /* 形態が高いほど周囲を吹き飛ばす */
+    if (p.form>0) for (const e of G.enemies){
+      if (!e.alive) continue;
+      const dx = (e.x+e.w/2)-(p.x+PW/2), dy = (e.y+e.h/2)-(p.y+PH/2);
+      if (Math.hypot(dx,dy) < 74) e.vx += Math.sign(dx||1)*70*p.form*dt;
+    }
+    G.shake = Math.max(G.shake, 2+p.form);
+  } else { p.chg = 0; p.ki = Math.min(p.maxKi, p.ki + 2*dt); }
 
+  const locked = charging || p.beamT>0 || beaming;
   let mv = 0;
-  if (!charging && p.beamT<=0){ if (K.left) mv=-1; if (K.right) mv=1; }
+  if (!locked){ if (K.left) mv=-1; if (K.right) mv=1; }
   if (mv) p.dir = mv;
-  p.vx = mv * 118 * FSPD[p.form];
 
-  if (K.jump && !charging && p.beamT<=0 && p.jumps<2){
-    K.jump=0; p.vy=-270; p.jumps++; p.onGround=false; p.stand=null;
+  /* ---- 舞空術：空中でジャンプ長押し ---- */
+  p.fly = !p.onGround && K.jumpH && p.flyLock<=0 && p.jumps>=1 &&
+          p.ki>1 && !locked && !p.dive;
+  if (p.fly){
+    p.ki = Math.max(0, p.ki - 12*dt);
+    p.aiT -= dt;
+    if (p.aiT<=0){ p.aiT = .07;
+      afterimg(PSPR[p.form][p.pose||'jump'], p.x, p.y+PYOFF[p.form], p.dir<0,
+        AURA_COL[p.form], .26); }
+  }
+  p.vx = mv * (p.fly ? 138 : 118) * FSPD[p.form];
+
+  if (K.jump && !locked && p.jumps<2){
+    K.jump=0; p.vy=-270; p.jumps++; p.onGround=false; p.stand=null; p.flyLock=.16;
     SFX.jump(); part(p.x+PW/2,p.y+PH,'#fff',6,70,.3);
+    if (p.jumps===2) ring(p.x+PW/2,p.y+PH,4,36,AURA_COL[p.form],.3,true,1.6);
   }
 
-  if (K.atk && p.atkT<=0 && !charging && p.beamT<=0){
-    K.atk=0; p.atkT=.26; p.combo=(p.combo%3)+1; p.comboT=.55; SFX.punch();
-    const reach=30, hb={x: p.dir>0 ? p.x+PW-4 : p.x-reach+4, y:p.y+12, w:reach, h:PH-22};
-    const dmg = 11*FATK[p.form]*(p.combo===3?1.7:1);
-    let hitAny=false;
+  /* ---- 攻撃：瞬移打／連撃／急降下 ---- */
+  if (K.atk && p.atkT<=0 && !locked){
+    K.atk=0; p.atkT=.24; p.combo=(p.combo%3)+1; p.comboT=.55;
+    let blinked = false;
+    /* 離れた相手には瞬間移動して斬り込む */
+    const tgt = (p.blinkCd<=0 && p.ki>=8) ? nearestTarget(46, 215) : null;
+    if (tgt){
+      const ox = p.x, oy = p.y;
+      const side = (p.x+PW/2) < (tgt.x+tgt.w/2) ? -1 : 1;
+      p.x = clamp(tgt.x + (side<0 ? -PW+3 : tgt.w-3), 0, S.w-PW);
+      p.y = clamp(tgt.y + (tgt.h-PH)/2, -40, WH-PH);
+      p.dir = -side; p.vy = 0; p.ki -= 8; p.blinkCd = .55; blinked = true;
+      for (let i=1;i<=5;i++) afterimg(PSPR[p.form].run1,
+        ox+(p.x-ox)*i/5, oy+(p.y-oy)*i/5 + PYOFF[p.form], p.dir<0,
+        AURA_COL[p.form], .3);
+      SFX.jump(); speed(.3); pop(p.x, p.y-12, '瞬移打', '#bdf2ff');
+    }
+    /* 空中で対象がいなければ急降下蹴り */
+    if (!blinked && !p.onGround && !p.dive && p.vy > -120){
+      p.dive = true; p.vy = 540; SFX.jump();
+    }
+    SFX.punch();
+    const reach = blinked?36:30;
+    const hb = {x: p.dir>0 ? p.x+PW-4 : p.x-reach+4, y:p.y+12, w:reach, h:PH-22};
+    const fin = p.combo===3;
+    const dmg = 11*FATK[p.form]*(fin?1.75:1)*(blinked?1.4:1);
+    let hitAny = false;
     for (const e of G.enemies) if (e.alive && aabb(hb,box(e))){
-      damage(e,dmg,p.dir*(p.combo===3?230:130)); hitAny=true; }
-    if (G.boss && G.boss.alive && aabb(hb,box(G.boss))){ damage(G.boss,dmg,p.dir*24); hitAny=true; }
-    if (hitAny){ G.shake=Math.max(G.shake,p.combo===3?9:4);
-      part(hb.x+hb.w/2,hb.y+hb.h/2,'#fff',p.combo===3?14:6,130,.3);
-      if (p.combo===3) SFX.hit(); }
+      damage(e,dmg,p.dir*(fin?250:130));
+      if (fin){ e.vy = -280; e.launch = .5; }
+      hitAny = true; }
+    if (G.boss && G.boss.alive && aabb(hb,box(G.boss))){ damage(G.boss,dmg,p.dir*26); hitAny=true; }
+    if (hitAny){
+      G.shake = Math.max(G.shake, fin?11:4);
+      part(hb.x+hb.w/2, hb.y+hb.h/2, '#fff', fin?16:6, 140, .3);
+      if (fin){ SFX.hit(); freeze(.09); speed(.35);
+        ring(hb.x+hb.w/2, hb.y+hb.h/2, 5, 62, '#fff', .34);
+        pop(p.x, p.y-20, '烈撃！', '#ffe14d'); }
+      else freeze(.03);
+    }
   }
 
-  if (K.ki && p.kiCd<=0 && p.ki>=6 && !charging && p.beamT<=0){
-    K.ki=0; p.kiCd=.2; p.ki-=6; p.atkT=.16; SFX.ki();
+  /* ---- 気弾（押しっぱなしで連射） ---- */
+  if (K.ki && p.kiCd<=0 && p.ki>=6 && !locked){
+    p.kiCd = p.form>=2 ? .13 : .19; p.ki-=6; p.atkT=.14; SFX.ki();
     G.shots.push({x:p.x+(p.dir>0?PW-2:-6), y:p.y+PH*.42, w:10, h:10,
-      vx:p.dir*300, vy:0, dmg:13*FATK[p.form], from:'p', col:AURA_COL[p.form], life:2.2});
+      vx:p.dir*(300+p.form*30), vy:rnd(-16,16), dmg:13*FATK[p.form], from:'p',
+      col:AURA_COL[p.form], life:2.2, hom:p.form>=2?1:0});
   }
 
-  if (K.sp && p.spCd<=0 && p.ki>=30 && !charging && p.beamT<=0){
-    K.sp=0; p.ki-=30; p.spCd=1.4; p.beamT=.72; SFX.beam(); G.shake=14; G.flash=.3;
-    G.beams.push({x:p.x, y:p.y+PH*.40, dir:p.dir, t:.72, max:.72,
-      dmg:16*FATK[p.form], col:AURA_COL[p.form], hits:new Map()});
-    pop(p.x,p.y-16,'烈気砲！',AURA_COL[p.form]);
-  }
-
-  p.vy += 640*dt; if (p.vy>500) p.vy=500;
+  /* ---- 物理 ---- */
+  if (p.dive) p.vy = Math.max(p.vy, 540);
+  if (p.fly) p.vy += (-58 - p.vy)*Math.min(1,dt*5.5);
+  else { p.vy += 640*dt; if (p.vy>560) p.vy=560; }
   const carry = p.stand && p.stand.mv ? {dx:p.stand.x-p.stand.px, dy:p.stand.y-p.stand.py} : null;
   if (carry && p.onGround){ p.x += carry.dx; p.y += carry.dy; }
   p.x += p.vx*dt; p.y += p.vy*dt;
@@ -580,6 +761,17 @@ function updatePlayer(dt){
   p.onGround = landOn(p, PH, dt);
   if (p.onGround){
     p.jumps = 0;
+    if (p.dive){    /* 急降下蹴りの着弾 */
+      p.dive = false;
+      SFX.punch(); G.shake = Math.max(G.shake,15); freeze(.07);
+      ring(p.x+PW/2, p.y+PH, 8, 108, AURA_COL[p.form], .45, true, 3);
+      debris(p.x+PW/2, p.y+PH, 12, '#c9b48a', 52);
+      part(p.x+PW/2, p.y+PH, '#fff', 14, 150, .4);
+      const hb = {x:p.x-46, y:p.y+PH-24, w:PW+92, h:34};
+      for (const e of G.enemies) if (e.alive && aabb(hb,box(e))){
+        damage(e, 20*FATK[p.form], (e.x<p.x?-1:1)*220); e.vy=-190; }
+      if (G.boss && G.boss.alive && aabb(hb,box(G.boss))) damage(G.boss, 20*FATK[p.form], 0);
+    }
     if (!p.stand && onSpike(p.x+PW/2) && p.invT<=0){
       SFX.spike(); hurtPlayer(14, p.dir*-160); p.vy = -230;
     } else if (p.invT<=0){ p.safeX = p.x; p.safeY = p.y; }
@@ -588,26 +780,30 @@ function updatePlayer(dt){
   /* pit */
   if (p.y > WH + 30){
     hurtPlayer(20, 0);
-    p.x = p.safeX; p.y = p.safeY - 10; p.vy = 0; p.invT = 1.1;
+    p.x = p.safeX; p.y = p.safeY - 10; p.vy = 0; p.invT = 1.1; p.dive = false;
     pop(p.x, p.y-10, '落下！', '#ff8a5a');
   }
 
-  if (p.beamT>0) p.pose='beam';
+  if (beaming) p.pose='charge';
+  else if (p.beamT>0) p.pose='beam';
   else if (p.hitT>0) p.pose='hurt';
   else if (charging) p.pose='charge';
+  else if (p.dive) p.pose='punch';
   else if (p.atkT>.02) p.pose = (p.kiCd>.06)?'kiblast':'punch';
   else if (!p.onGround) p.pose='jump';
   else if (mv){ p.anim += dt*11; p.pose = (Math.floor(p.anim)%2)?'run1':'run2'; }
   else p.pose='idle';
 
-  if (p.hp<=0 && !p.dead){ p.dead=true; SFX.down(); G.shake=18;
+  if (p.hp<=0 && !p.dead){ p.dead=true; SFX.down(); G.shake=18; freeze(.14);
     part(p.x+PW/2,p.y+PH/2,'#ff6a4a',40,200,1); setTimeout(showOver,900); }
 }
 function hurtPlayer(d,kx){
   const p = G.player;
   if (p.invT>0 || p.dead) return;
-  p.hp -= d; p.invT=.85; p.hitT=.3; p.vx=kx; p.vy=-140;
-  SFX.hurt(); G.shake=9; G.flash=.22;
+  p.hp -= d; p.invT=.85; p.hitT=.3; p.vx=kx; p.vy=-140; p.dive=false;
+  p.spHold=0; p.spLv=0;
+  SFX.hurt(); G.shake=9; G.flash=.22; freeze(d>=18?.08:.03);
+  ring(p.x+PW/2,p.y+PH/2,4,44,'#ff5a4a',.3);
   part(p.x+PW/2,p.y+PH/2,'#ff5a4a',12,130,.45);
   pop(p.x,p.y-6,'-'+Math.round(d),'#ff6a5a');
 }
@@ -624,28 +820,34 @@ function spawnEnemy(type, x, yoff){
   const base = (type==='fly') ? GY-130 : GY-t.h;
   G.enemies.push({type, x, y: base + (yoff||0), w:t.w, h:t.h, vx:0, vy:0,
     hp:t.hp, maxHp:t.hp, alive:true, dir:-1, anim:0, cd:rnd(.6,1.8),
-    hurtT:0, ph:rnd(0,6), lv:0, awakeT:0, stand:null});
+    hurtT:0, ph:rnd(0,6), lv:0, awakeT:0, stand:null, launch:0});
 }
 function awaken(e){
   e.lv = 1; e.awakeT = .55;
   e.hp = Math.min(e.maxHp, e.hp + e.maxHp*0.22);
-  SFX.awake(); G.shake = Math.max(G.shake, 7);
+  SFX.awake(); G.shake = Math.max(G.shake, 8); freeze(.06);
   part(e.x+e.w/2, e.y+e.h/2, EAURA[e.type], 26, 160, .7);
+  ring(e.x+e.w/2, e.y+e.h/2, 5, 70, EAURA[e.type], .45);
+  debris(e.x+e.w/2, e.y+e.h, 5, '#c9b48a', 26);
   pop(e.x+e.w/2, e.y-10, '覚醒', EAURA[e.type]);
 }
 function damage(e,d,kx){
   if (!e.alive) return;
-  if (e.isBoss && e.morphT > 0) return;          /* invuln during boss morph */
+  if (e.isBoss && (e.morphT > 0 || e.state==='vanish')) return;  /* 変身中・瞬間移動中は無敵 */
   e.hp -= d; e.hurtT = .14; e.vx = kx||0;
   part(e.x+e.w/2, e.y+e.h/2, '#ffe9a0', 6, 110, .3);
   pop(e.x+e.w/2, e.y-4, ''+Math.round(d), '#ffe14d');
   if (!e.isBoss && e.lv===0 && e.hp>0 && e.hp/e.maxHp < ET[e.type].awake) awaken(e);
   if (e.hp<=0){
     e.alive=false; SFX.down();
-    part(e.x+e.w/2, e.y+e.h/2, e.isBoss?'#ff9c4a':(e.lv?EAURA[e.type]:'#c8a0ff'),
+    const col = e.isBoss?'#ff9c4a':(e.lv?EAURA[e.type]:'#c8a0ff');
+    part(e.x+e.w/2, e.y+e.h/2, col,
       e.isBoss?60:20, e.isBoss?230:150, e.isBoss?1.2:.55);
+    ring(e.x+e.w/2, e.y+e.h/2, 6, e.isBoss?200:70, col, e.isBoss?.8:.4);
     G.score += e.isBoss ? 3000 : Math.round(ET[e.type].score*(e.lv?1.6:1));
-    if (e.isBoss){ G.shake=22; G.flash=.6; G.clearT=2.2;
+    if (e.isBoss){ G.shake=24; G.flash=.7; G.clearT=2.2; G.skyFlash=.8;
+      freeze(.22); speed(.7);
+      ring(e.x+e.w/2, e.y+e.h/2, 10, 320, '#fff', 1.1);
       pop(e.x,e.y,'BOSS DOWN!','#ffd75e'); }
   }
 }
@@ -656,6 +858,24 @@ function updateEnemies(dt){
     e.hurtT = Math.max(0,e.hurtT-dt);
     e.awakeT = Math.max(0,e.awakeT-dt);
     e.anim += dt*(7 + e.lv*3);
+
+    /* 烈撃で打ち上げられている間は吹き飛びに専念 */
+    if (e.launch>0){
+      e.launch -= dt;
+      e.vy += 640*dt; e.y += e.vy*dt;
+      e.x += e.vx*dt; e.vx *= .95;
+      e.x = clamp(e.x, 0, G.S.w-e.w);
+      e.stand = null;
+      if (Math.random()<.5) part(e.x+e.w/2, e.y+e.h/2, '#ffd9a0', 1, 40, .25);
+      if (landOn(e, e.h, dt)){       /* 地面に叩きつけ */
+        e.launch = 0;
+        damage(e, 8, 0); G.shake = Math.max(G.shake,8);
+        ring(e.x+e.w/2, e.y+e.h, 5, 66, '#ffd9a0', .35, true, 2);
+        debris(e.x+e.w/2, e.y+e.h, 6, '#c9b48a', 28);
+      }
+      if (e.y > WH+60) e.alive = false;
+      continue;
+    }
     if (Math.abs(e.x-p.x) > VW*1.0 || Math.abs(e.y-p.y) > VH*1.1) continue;
     const dx = (p.x+PW/2)-(e.x+e.w/2);
     const dy = (p.y+PH/2)-(e.y+e.h/2);
@@ -750,11 +970,17 @@ function updateBoss(dt){
   const want = r>.62 ? 1 : r>.3 ? 2 : 3;
   if (want !== b.phase){
     b.phase = want; b.morphT = 1.15; b.state='idle'; b.st=.5;
-    const sp = bossSprite(b);
+    const sp = bossSprite(b), col = BAURA[b.idx][b.phase-1];
     b.w = sp.width-14; b.h = sp.height;
-    G.shake = 20; G.flash = .45; SFX.form();
-    part(b.x+b.w/2, b.y+b.h/2, BAURA[b.idx][b.phase-1], 60, 240, 1.1);
-    pop(b.x, b.y-12, BNAME[b.idx][b.phase-1] + ' 変身！', BAURA[b.idx][b.phase-1]);
+    G.shake = 20+b.phase*4; G.flash = .45+b.phase*.1; G.skyFlash = .7;
+    SFX.form(); freeze(.16+b.phase*.04); speed(.55);
+    part(b.x+b.w/2, b.y+b.h/2, col, 60, 240, 1.1);
+    for (let i=0;i<3;i++) ring(b.x+b.w/2, b.y+b.h*.5, 8, 90+i*60, col, .55+i*.1);
+    ring(b.x+b.w/2, GY, 12, 240, col, .7, true, 3);
+    debris(b.x+b.w/2, GY, 20, '#c9b48a', 110);
+    pillar(b.x+b.w/2, col, .8);
+    G.bossBanner = 1.8;
+    pop(b.x, b.y-12, BNAME[b.idx][b.phase-1] + ' 変身！', col);
     /* phase 3 summons adds */
     if (b.phase===3) for (let i=0;i<2;i++)
       spawnEnemy(i?'fly':'elite', clamp(b.x+rnd(-150,60), G.S.w-VW+20, G.S.w-50), i?-160:0);
@@ -770,9 +996,12 @@ function updateBoss(dt){
     b.vx += (b.dir*40*spdM - b.vx)*Math.min(1,dt*3);
     if (b.st<=0){
       const r2 = Math.random();
-      if (b.phase>=2 && r2<.22){ b.state='leap'; b.st=.9; b.vy=-330; SFX.jump(); }
-      else if (b.phase>=3 && r2<.45){ b.state='tele'; b.st=.85; b.tele=.85; }
-      else if (r2<.62){ b.state='dash'; b.st=.75; SFX.jump(); }
+      if (b.phase>=3 && r2<.20){ b.state='vanish'; b.st=.42;
+        afterimg(bossSprite(b), b.x-7, b.y, b.dir>0, BAURA[b.idx][2], .35);
+        part(b.x+b.w/2, b.y+b.h/2, BAURA[b.idx][2], 16, 120, .4); SFX.form(); }
+      else if (b.phase>=2 && r2<.36){ b.state='leap'; b.st=.9; b.vy=-330; SFX.jump(); }
+      else if (b.phase>=2 && r2<.58){ b.state='tele'; b.st=.85; b.tele=.85; }
+      else if (r2<.78){ b.state='dash'; b.st=.75; SFX.jump(); }
       else { b.state='shoot'; b.st=.85; }
     }
   } else if (b.state==='dash'){
@@ -805,22 +1034,44 @@ function updateBoss(dt){
     b.vx *= .86; b.tele -= dt;
     if (Math.random()<.5) part(b.x+(b.dir>0?b.w:0), b.y+b.h*.42, BAURA[b.idx][b.phase-1], 2, 90, .3);
     if (b.st<=0){
-      b.state='beam'; b.st=.85;
+      b.state='beam'; b.st=1.0;
       G.beams.push({x:b.x+(b.dir>0?b.w-8:8), y:b.y+b.h*.42, dir:b.dir,
-        t:.85, max:.85, dmg:0, col:BAURA[b.idx][b.phase-1], enemy:true, hits:new Map()});
+        t:1.0, max:1.0, dmg:0, th:20+b.phase*5,
+        col:BAURA[b.idx][b.phase-1], enemy:true, hits:new Map()});
       SFX.beam(); G.shake=12;
+      ring(b.x+(b.dir>0?b.w:0), b.y+b.h*.42, 8, 70, BAURA[b.idx][b.phase-1], .4);
     }
   } else if (b.state==='beam'){
     b.vx *= .9;
     if (b.st<=0){ b.state='idle'; b.st=1.05; }
+  } else if (b.state==='vanish'){
+    /* 瞬間移動で背後を取る */
+    b.vx = 0; b.vy = 0;
+    if (b.st<=0){
+      b.x = clamp(p.x - p.dir*66, G.S.w-VW+6, G.S.w-b.w-6);
+      b.y = clamp(p.y + (PH-b.h)/2, 20, GY-b.h);
+      b.dir = (p.x+PW/2) > (b.x+b.w/2) ? 1 : -1;
+      b.state='dash'; b.st=.6;
+      SFX.form(); G.shake=12; speed(.3);
+      ring(b.x+b.w/2, b.y+b.h/2, 5, 76, BAURA[b.idx][b.phase-1], .4);
+      part(b.x+b.w/2, b.y+b.h/2, BAURA[b.idx][b.phase-1], 20, 150, .5);
+      pop(b.x, b.y-10, '瞬間移動', BAURA[b.idx][b.phase-1]);
+    }
   }
 
-  b.vy += 640*dt; b.y += b.vy*dt;
-  b.stand=null; landOn(b, b.h, dt);
-  b.x += b.vx*dt;
-  b.x = clamp(b.x, G.S.w-VW+6, G.S.w-b.w-6);
-  if (p.invT<=0 && aabb(box(b),box(p)))
-    hurtPlayer(b.state==='dash'?16:12, (p.x<b.x?-1:1)*190);
+  if (b.state!=='vanish'){
+    b.vy += 640*dt; b.y += b.vy*dt;
+    b.stand=null; landOn(b, b.h, dt);
+    b.x += b.vx*dt;
+    b.x = clamp(b.x, G.S.w-VW+6, G.S.w-b.w-6);
+    if (b.state==='dash' && Math.abs(b.vx)>140){
+      b.aiT = (b.aiT||0) - dt;
+      if (b.aiT<=0){ b.aiT=.08;
+        afterimg(bossSprite(b), b.x-7, b.y, b.dir>0, BAURA[b.idx][b.phase-1], .24); }
+    }
+    if (p.invT<=0 && aabb(box(b),box(p)))
+      hurtPlayer(b.state==='dash'?16:12, (p.x<b.x?-1:1)*190);
+  }
 }
 
 /* ---------------- projectiles ---------------- */
@@ -829,7 +1080,21 @@ function updateShots(dt){
   for (const s of G.shots){
     s.life -= dt; s.x += s.vx*dt; s.y += s.vy*dt;
     if (Math.random()<.5) G.parts.push({x:s.x+s.w/2,y:s.y+s.h/2,vx:rnd(-14,14),
-      vy:rnd(-14,14),life:.22,max:.22,col:s.col,sz:2});
+      vy:rnd(-14,14),life:.22,max:.22,col:s.col,sz:2,g:0});
+    /* 極烈以上の気弾はゆるく追尾する */
+    if (s.hom && s.from==='p'){
+      let best=null, bd=1e9;
+      const list = (G.boss && G.boss.alive) ? G.enemies.concat([G.boss]) : G.enemies;
+      for (const e of list){ if (!e.alive) continue;
+        const d = Math.hypot(e.x+e.w/2-s.x, e.y+e.h/2-s.y);
+        if (d<230 && d<bd){ bd=d; best=e; } }
+      if (best){
+        const a = Math.atan2(best.y+best.h/2-s.y, best.x+best.w/2-s.x);
+        const sp = Math.hypot(s.vx,s.vy);
+        s.vx += (Math.cos(a)*sp - s.vx)*Math.min(1,dt*3.4);
+        s.vy += (Math.sin(a)*sp - s.vy)*Math.min(1,dt*3.4);
+      }
+    }
     if (s.from==='p'){
       for (const e of G.enemies) if (e.alive && aabb(s,box(e))){
         damage(e,s.dmg,s.vx*.4); s.life=0; part(s.x,s.y,s.col,10,130,.35); break; }
@@ -842,29 +1107,87 @@ function updateShots(dt){
   }
   G.shots = G.shots.filter(s=>s.life>0);
 }
+function beamLen(b){
+  const end = (b.limit!=null) ? b.limit : (b.dir>0 ? G.S.w : 0);
+  return Math.max(0, b.dir>0 ? end-b.x : b.x-end);
+}
 function updateBeams(dt){
   const p = G.player;
+  let pb=null, eb=null;
+  for (const b of G.beams){ b.limit=null;
+    if (b.enemy){ if(!eb) eb=b; } else if(!pb) pb=b; }
+
+  /* ---- 気の激突：正面からぶつかった光線は押し合いになる ---- */
+  if (pb && eb && pb.dir!==eb.dir && Math.abs(pb.x-eb.x)>40 &&
+      ((pb.dir>0 && eb.x>pb.x) || (pb.dir<0 && eb.x<pb.x))){
+    if (!G.clash) G.clash = {x:(pb.x+eb.x)/2, y:(pb.y+eb.y)/2, t:0, col:pb.col};
+    const c = G.clash, bs = G.boss;
+    c.t += dt;
+    c.y += ((pb.y+eb.y)/2 - c.y)*Math.min(1,dt*4);
+    /* 連打＋形態で押し込む／ボスは形態が上がるほど押し返す */
+    const mine  = 48 + p.mash*98 + FATK[p.form]*30;
+    const yours = 78 + (bs?bs.phase:1)*40;
+    c.x += (mine-yours)*dt*pb.dir;
+    const lo = Math.min(pb.x,eb.x)+12, hi = Math.max(pb.x,eb.x)-12;
+    c.x = clamp(c.x, lo, hi);
+    pb.limit = c.x; eb.limit = c.x;
+    G.shake = Math.max(G.shake, 7); speed(.3);
+    part(c.x, c.y, pb.col, 2, 220, .35);
+    part(c.x, c.y, eb.col, 2, 220, .35);
+    if (Math.random()<.25) ring(c.x, c.y, 8, 54, '#fff', .28);
+
+    const winP = pb.dir>0 ? c.x>=hi-1 : c.x<=lo+1;
+    const winE = pb.dir>0 ? c.x<=lo+1 : c.x>=hi-1;
+    if (winP && bs && bs.alive){
+      damage(bs, 80 + bs.phase*22, 0);
+      G.shake=26; G.flash=.75; freeze(.2); speed(.8); G.skyFlash=.7;
+      ring(c.x, c.y, 12, 260, '#fff', .9);
+      part(c.x, c.y, pb.col, 50, 300, 1);
+      pop(bs.x, bs.y-14, '押し勝った！！', '#ffd75e');
+      pb.t=0; eb.t=0; G.clash=null;
+    } else if (winE){
+      G.shake=22; G.flash=.6; freeze(.14);
+      ring(c.x, c.y, 12, 200, eb.col, .8);
+      part(c.x, c.y, eb.col, 40, 260, .9);
+      hurtPlayer(26, -pb.dir*230);
+      pb.t=0; eb.t=0; G.clash=null;
+    }
+  } else G.clash = null;
+
   for (const b of G.beams){
     b.t -= dt;
-    const len = b.dir>0 ? (G.S.w-b.x) : b.x;
-    const hb = {x: b.dir>0?b.x:b.x-len, y:b.y-13, w:len, h:26};
-    if (!b.enemy){
-      const tick=(o,key)=>{ const last=b.hits.get(key)||0;
-        if (G.t-last>.12){ b.hits.set(key,G.t); damage(o,b.dmg,b.dir*40); } };
-      G.enemies.forEach((e,i)=>{ if (e.alive && aabb(hb,box(e))) tick(e,'e'+i); });
-      if (G.boss && G.boss.alive && aabb(hb,box(G.boss))) tick(G.boss,'b');
-    } else if (p.invT<=0 && aabb(hb,box(p))) hurtPlayer(20, b.dir*180);
-    G.shake = Math.max(G.shake,4);
+    const th = b.th||26;
+    const len = beamLen(b);
+    const hb = {x: b.dir>0?b.x:b.x-len, y:b.y-th/2, w:len, h:th};
+    if (!G.clash){
+      if (!b.enemy){
+        const tick=(o,key)=>{ const last=b.hits.get(key)||0;
+          if (G.t-last>.12){ b.hits.set(key,G.t); damage(o,b.dmg,b.dir*40); } };
+        G.enemies.forEach((e,i)=>{ if (e.alive && aabb(hb,box(e))) tick(e,'e'+i); });
+        if (G.boss && G.boss.alive && aabb(hb,box(G.boss))) tick(G.boss,'b');
+      } else if (p.invT<=0 && aabb(hb,box(p))) hurtPlayer(20, b.dir*180);
+    }
+    G.shake = Math.max(G.shake, 4);
     if (Math.random()<.8) G.parts.push({x:b.x+(b.dir>0?rnd(0,len):-rnd(0,len)),
-      y:b.y+rnd(-14,14), vx:rnd(-30,30), vy:rnd(-60,60), life:.25, max:.25, col:b.col, sz:3});
+      y:b.y+rnd(-th/2,th/2), vx:rnd(-30,30), vy:rnd(-60,60),
+      life:.25, max:.25, col:b.col, sz:3, g:0});
   }
   G.beams = G.beams.filter(b=>b.t>0);
+  if (G.beams.length===0) G.clash = null;
 }
 function updateParts(dt){
-  for (const q of G.parts){ q.life-=dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.vy+=190*dt; q.vx*=.97; }
+  for (const q of G.parts){ q.life-=dt; q.x+=q.vx*dt; q.y+=q.vy*dt;
+    q.vy += (q.g==null?190:q.g)*dt; q.vx*=.97; }
   G.parts = G.parts.filter(q=>q.life>0);
   for (const q of G.pops){ q.t-=dt; q.y-=dt*26; }
   G.pops = G.pops.filter(q=>q.t>0);
+  for (const r of G.rings){ r.t-=dt; r.r += (r.r1-r.r)*Math.min(1,dt*7); }
+  G.rings = G.rings.filter(r=>r.t>0);
+  for (const a of G.ai) a.t-=dt;
+  G.ai = G.ai.filter(a=>a.t>0);
+  if (G.pillar){ G.pillar.t-=dt; if (G.pillar.t<=0) G.pillar=null; }
+  G.speed = Math.max(0, G.speed-dt*2.2);
+  G.skyFlash = Math.max(0, G.skyFlash-dt*1.5);
 }
 
 /* ---------------- draw ---------------- */
@@ -887,6 +1210,53 @@ function drawAura(img,x,y,flip,color,power,t){
     ctx.globalAlpha = Math.max(0,.30-i*.08)*Math.min(1.6,power);
     ctx.drawImage(sil, -w/2 + Math.sin(t*22+i*2)*1.6*power,
       -h/2 + Math.cos(t*18+i*3)*1.6*power - i*2, w, h);
+  }
+  ctx.restore();
+  /* 立ち昇る炎のような気 */
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle = color;
+  const n = 5 + Math.round(power*4);
+  for (let i=0;i<n;i++){
+    const fx = x + img.width*(.08 + .84*((i*.3819)%1));
+    const ph = t*13 + i*1.9;
+    const hgt = (12+power*26)*(.5+.5*Math.abs(Math.sin(ph)));
+    const wd  = 3+power*2.4;
+    ctx.globalAlpha = (.13+.11*Math.min(1.6,power))*(.6+.4*Math.abs(Math.cos(ph)));
+    ctx.beginPath();
+    ctx.moveTo(fx-wd/2, y+img.height+2);
+    ctx.lineTo(fx+Math.sin(ph)*4, y+img.height-hgt);
+    ctx.lineTo(fx+wd/2, y+img.height+2);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+/* 気に走る稲妻 */
+function auraBolts(x,y,w,h,col,n){
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = .8;
+  for (let i=0;i<n;i++){
+    let bx = x+rnd(-6,w+6), by = y+rnd(-8,h+6);
+    ctx.beginPath(); ctx.moveTo(bx,by);
+    for (let s=0;s<3;s++){ bx += rnd(-10,10); by += rnd(-10,10); ctx.lineTo(bx,by); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/* 集中線 */
+function drawSpeedLines(a){
+  ctx.save();
+  ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='#fff';
+  for (let i=0;i<18;i++){
+    const ang = (i/18)*Math.PI*2 + G.t*.7;
+    const r0 = 86+Math.random()*46, r1 = r0+44+Math.random()*70;
+    ctx.globalAlpha = a*(.10+Math.random()*.22);
+    ctx.lineWidth = 1+Math.random()*2.5;
+    ctx.beginPath();
+    ctx.moveTo(VW/2+Math.cos(ang)*r0, VH/2+Math.sin(ang)*r0);
+    ctx.lineTo(VW/2+Math.cos(ang)*r1, VH/2+Math.sin(ang)*r1);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -915,6 +1285,20 @@ function drawBG(){
     const x = ((bx%(18*160))+18*160)%(18*160)-160;
     const hgt = 50+((i*91)%44);
     ctx.fillRect(x|0, GY-cy*.8-hgt, 70, hgt+220);
+  }
+  /* 気の爆発で空が白み、雷が走る */
+  if (G.skyFlash>0){
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha = G.skyFlash*.26; ctx.fillStyle='#fff';
+    ctx.fillRect(0,0,VW,VH);
+    if (Math.random() < G.skyFlash*.7){
+      ctx.globalAlpha=.7; ctx.strokeStyle='#dff0ff'; ctx.lineWidth=1.6;
+      let lx = Math.random()*VW, ly = 0;
+      ctx.beginPath(); ctx.moveTo(lx,ly);
+      while (ly < VH*.72){ lx += rnd(-20,20); ly += rnd(14,32); ctx.lineTo(lx,ly); }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 function drawGround(){
@@ -964,10 +1348,40 @@ function drawWorld(){
       ctx.fillRect(pl.x+pl.w/2-8, pl.y+3, 16, 3); }
   }
 
+  /* 光の柱（変身演出） */
+  if (G.pillar){
+    const a = clamp(G.pillar.t/G.pillar.max,0,1), w = 10+30*a;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=.45*a; ctx.fillStyle=G.pillar.col;
+    ctx.fillRect(G.pillar.x-w/2, -260, w, WH+320);
+    ctx.globalAlpha=.85*a; ctx.fillStyle='#fff';
+    ctx.fillRect(G.pillar.x-w/6, -260, w/3, WH+320);
+    ctx.restore();
+  }
+
+  /* 衝撃波リング */
+  for (const r of G.rings){
+    const a = clamp(r.t/r.max,0,1);
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha = a*a*.8; ctx.strokeStyle = r.col;
+    ctx.lineWidth = Math.max(.5, r.w*a);
+    ctx.beginPath();
+    ctx.ellipse(r.x, r.y, Math.max(1,r.r), Math.max(1, r.flat ? r.r*.30 : r.r), 0, 0, Math.PI*2);
+    ctx.stroke(); ctx.restore();
+  }
+
+  /* 残像 */
+  for (const a of G.ai){
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha = clamp(a.t/a.max,0,1)*.5;
+    drawSprite(silhouette(a.img,a.col), a.x, a.y, a.flip);
+    ctx.restore();
+  }
+
   for (const b of G.beams){
     const k = Math.min(1,(b.max-b.t)/.09);
-    const th = 26*k*(.85+Math.sin(G.t*40)*.15);
-    const len = b.dir>0 ? (S.w-b.x) : b.x;
+    const th = (b.th||26)*k*(.85+Math.sin(G.t*40)*.15);
+    const len = beamLen(b);
     const x0 = b.dir>0 ? b.x : b.x-len;
     ctx.save(); ctx.globalCompositeOperation='lighter';
     ctx.globalAlpha=.5; ctx.fillStyle=b.col; ctx.fillRect(x0,b.y-th/2-5,len,th+10);
@@ -976,6 +1390,19 @@ function drawWorld(){
     ctx.fillStyle=b.col; ctx.globalAlpha=.8;
     ctx.fillRect((b.dir>0?b.x:b.x-16)-6, b.y-th/2-8, 22, th+16);
     ctx.restore();
+    if (th>26 && Math.random()<.5) auraBolts(x0, b.y-th, len, th*2, b.col, 2);
+  }
+
+  /* 気の激突球 */
+  if (G.clash){
+    const c = G.clash, r = 15 + Math.min(20,c.t*7) + Math.sin(G.t*34)*3;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    ctx.globalAlpha=.55; ctx.fillStyle=c.col;
+    ctx.beginPath(); ctx.arc(c.x,c.y,r*1.7,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1; ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(c.x,c.y,r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    auraBolts(c.x-r, c.y-r, r*2, r*2, '#bdf2ff', 4);
   }
 
   for (const e of G.enemies){
@@ -993,11 +1420,13 @@ function drawWorld(){
   }
 
   const b = G.boss;
-  if (b && b.alive){
+  if (b && b.alive && b.state!=='vanish'){
     const img = bossSprite(b), bob = Math.sin(b.anim)*2;
     const aur = BAURA[b.idx][b.phase-1];
     const power = b.morphT>0 ? 2.2 : (b.phase===1 ? .5 : b.phase===2 ? 1.0 : 1.6);
     drawAura(img, b.x-7, b.y+bob, b.dir>0, aur, power, G.t);
+    if (b.phase>=2 && Math.random()<.35)
+      auraBolts(b.x-10, b.y+bob-6, b.w+20, b.h+12, aur, b.phase);
     if (b.hurtT>0 || (b.morphT>0 && Math.floor(G.t*24)%2===0))
       drawSprite(silhouette(img,'#fff'), b.x-7, b.y+bob, b.dir>0);
     else drawSprite(img, b.x-7, b.y+bob, b.dir>0);
@@ -1020,10 +1449,25 @@ function drawWorld(){
   }
 
   if (!p.dead){
-    const img = PSPR[p.form][p.pose];
-    const power = (p.form>0 ? .55+p.form*.35 : 0) + (K.charge?.75:0) + (p.beamT>0?.5:0);
-    if (power>.05) drawAura(img, p.x, p.y, p.dir<0, AURA_COL[p.form], Math.min(2.2,power), G.t);
-    if (!(p.invT>0 && Math.floor(G.t*22)%2===0)) drawSprite(img, p.x, p.y, p.dir<0);
+    const img = PSPR[p.form][p.pose], py = p.y + PYOFF[p.form];
+    const power = (p.form>0 ? .55+p.form*.35 : 0) + (K.charge?.75:0)
+                + (p.beamT>0?.5:0) + (p.fly?.35:0) + p.spHold*.6;
+    if (power>.05) drawAura(img, p.x, py, p.dir<0, AURA_COL[p.form], Math.min(2.4,power), G.t);
+    if (p.form>=2 && Math.random()< (p.form===3?.6:.35))
+      auraBolts(p.x-8, py-6, PW+16, img.height+10, AURA_COL[p.form], p.form-1);
+    if (!(p.invT>0 && Math.floor(G.t*22)%2===0)) drawSprite(img, p.x, py, p.dir<0);
+    /* 溜め波：手元に膨らむ気の球 */
+    if (p.spHold>0){
+      const hx = p.x+(p.dir>0?PW+3:-3), hy = p.y+PH*.42;
+      const r = 4 + Math.min(15, p.spHold*13) + Math.sin(G.t*30)*1.4;
+      ctx.save(); ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=.55; ctx.fillStyle=AURA_COL[p.form];
+      ctx.beginPath(); ctx.arc(hx,hy,r*1.8,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1; ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(hx,hy,r,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      if (p.spLv>=2) auraBolts(hx-r*1.4, hy-r*1.4, r*2.8, r*2.8, AURA_COL[p.form], p.spLv);
+    }
   }
 
   for (const q of G.parts){
@@ -1051,16 +1495,29 @@ function drawHUD(){
   ctx.font='bold 9px sans-serif'; ctx.fillStyle='#dfe6ff';
   ctx.fillText('体力',8,15); bar(34,8,130,9,p.hp/p.maxHp,'#ff4d5a');
   ctx.fillStyle='#dfe6ff'; ctx.fillText('気',8,30);
-  bar(34,23,130,8,p.ki/p.maxKi,['#ffb02e','#ffe14d','#8ce8ff'][p.form]);
+  bar(34,23,130,8,p.ki/p.maxKi,['#ffb02e','#ffe14d','#8ce8ff','#ff3b6a'][p.form]);
   ctx.fillStyle='rgba(255,255,255,.55)';
-  [30,40,60].forEach(c=>ctx.fillRect(34+130*(c/100),23,1,8));
+  [20,40,60,85].forEach(c=>ctx.fillRect(34+130*(c/100),23,1,8));
   if (p.form>0){ ctx.fillStyle=AURA_COL[p.form]; ctx.font='bold 10px sans-serif';
     ctx.fillText(FNAME[p.form],172,31); }
   ctx.textAlign='right'; ctx.fillStyle='#c9d3f5'; ctx.font='bold 10px sans-serif';
   ctx.fillText('SCORE '+(totalScore+G.score), VW-8, 15);
   ctx.fillStyle='#8a97c0'; ctx.font='bold 9px sans-serif';
   ctx.fillText(G.S.name, VW-8, 28);
+  /* スカウター風の戦闘力表示 */
+  const pw = powerLevel();
+  const pwT = '戦闘力 '+pw.toLocaleString('en-US');
+  ctx.font='bold 9px sans-serif';
+  const pwW = ctx.measureText(pwT).width;
+  ctx.fillStyle='rgba(5,6,16,.62)'; ctx.fillRect(VW-12-pwW, 33, pwW+8, 12);
+  ctx.fillStyle = p.form>0 ? AURA_COL[p.form] : '#7fe08a';
+  ctx.fillText(pwT, VW-8, 42);
   ctx.textAlign='left';
+  if (p.combo>1 && p.comboT>0){
+    ctx.save(); ctx.globalAlpha = clamp(p.comboT/.55,0,1);
+    ctx.font='bold 12px sans-serif'; ctx.fillStyle='#ffd75e';
+    ctx.fillText(p.combo+' 連撃', 8, 46); ctx.restore();
+  }
 
   if (!G.bossTrig){
     const pr = clamp(G.player.x/(G.S.w-VW),0,1);
@@ -1079,13 +1536,31 @@ function drawHUD(){
     [0.3,0.62].forEach(t=>ctx.fillRect(VW/2-140+280*t, VH-20, 1, 10));
     ctx.textAlign='left';
   }
+  /* 気の激突：連打ゲージ */
+  if (G.clash){
+    const c = G.clash, lo = VW/2-90, w = 180;
+    const pbm = G.beams.find(x=>!x.enemy), ebm = G.beams.find(x=>x.enemy);
+    let r = .5;
+    if (pbm && ebm){
+      const a = Math.min(pbm.x,ebm.x), z = Math.max(pbm.x,ebm.x);
+      r = clamp((c.x-a)/Math.max(1,z-a), 0, 1);
+      if (pbm.dir<0) r = 1-r;
+    }
+    ctx.textAlign='center';
+    ctx.font='bold 13px sans-serif';
+    ctx.fillStyle = Math.floor(G.t*12)%2 ? '#fff' : '#ffd75e';
+    ctx.fillText('攻撃ボタン連打！', VW/2, 62);
+    bar(lo, 68, w, 8, r, '#8ce8ff', '#5a1a2a');
+    ctx.textAlign='left';
+  }
   if (G.bossBanner>0){
     ctx.globalAlpha = clamp(G.bossBanner/.6,0,1);
     ctx.textAlign='center';
-    ctx.font='bold 22px sans-serif'; ctx.fillStyle='#ff4d5a';
-    ctx.fillText('BOSS', VW/2, VH/2-14);
+    const ph = b ? b.phase : 1;
+    ctx.font='bold 22px sans-serif'; ctx.fillStyle= ph>1 ? BAURA[G.S.boss][ph-1] : '#ff4d5a';
+    ctx.fillText(ph>1 ? '第'+ph+'形態' : 'BOSS', VW/2, VH/2-14);
     ctx.font='bold 14px sans-serif'; ctx.fillStyle='#fff';
-    ctx.fillText(BNAME[G.S.boss][0], VW/2, VH/2+8);
+    ctx.fillText(BNAME[G.S.boss][ph-1], VW/2, VH/2+8);
     ctx.globalAlpha=1; ctx.textAlign='left';
   } else if (G.bannerT>0){
     ctx.globalAlpha = clamp(G.bannerT/.6,0,1);
@@ -1102,12 +1577,14 @@ const ov=document.getElementById('overlay'), ovTtl=document.getElementById('ttl'
 function showTitle(){
   mode='title'; ov.classList.remove('hide');
   ovTtl.textContent='烈気伝'; ovSub.textContent='RETSUKIDEN';
-  ovMsg.innerHTML='全3章。敵は追い詰めると<b>覚醒</b>し、ボスは<b>三段変身</b>する。<br>'+
-    '穴・棘・動く足場を越えて最奥へ。';
+  ovMsg.innerHTML='全3章。<b>四段変身</b>と<b>舞空術</b>で戦え。<br>'+
+    '離れた敵に攻撃すると<b>瞬移打</b>で斬り込み、<br>'+
+    '光線同士がぶつかれば<b>気の激突</b>。連打で押し勝て。';
   ovGo.textContent='はじめる';
-  ovHint.innerHTML='気弾 6 ／ 烈気砲 30 ／ 変身 40 ／ 極烈 60<br>'+
-    '変身中は気が減り続ける。0で解除<br>'+
-    'PC: ←→ / Space ジャンプ / Z 攻撃 / X 気弾 / C 必殺 / V 変身 / Shift 溜め';
+  ovHint.innerHTML='跳ボタン長押し＝<b>舞空術</b>／空中で攻撃＝急降下蹴り<br>'+
+    '溜め波は<b>長押しで溜めて離すと発射</b>（三段階）<br>'+
+    '変身 40 / 60 / 85 ・ 変身中は気が減り続ける<br>'+
+    'PC: ←→ / Space 跳・飛 / Z 攻撃 / X 気弾 / C 溜め波 / V 変身 / Shift 気を貯める';
 }
 function showOver(){
   mode='over'; ov.classList.remove('hide');
@@ -1115,7 +1592,8 @@ function showOver(){
   ovMsg.innerHTML=G.S.name+' で力尽きた<br>SCORE <b>'+(totalScore+G.score)+'</b>';
   ovGo.textContent='この章をやり直す';
   ovHint.innerHTML='覚醒した敵は速く、遠距離も撃ってくる。<br>'+
-    '一気に削り切るか、覚醒前に距離を取ろう。';
+    '気を貯めてから変身し、瞬移打で一気に削り切ろう。<br>'+
+    'ボスの光線は、こちらの溜め波でぶつけ返せる。';
 }
 function showClear(){
   SFX.clear(); totalScore += G.score;
@@ -1125,7 +1603,8 @@ function showClear(){
   if (last){
     ovTtl.textContent='ALL CLEAR'; ovSub.textContent='RETSUKIDEN';
     ovMsg.innerHTML='終焉ゼノヴァを撃破した。<br>TOTAL SCORE <b>'+totalScore+'</b>';
-    ovGo.textContent='もう一度'; ovHint.textContent='ノーダメージ討伐に挑戦してみよう。';
+    ovGo.textContent='もう一度';
+    ovHint.textContent='烈神形態を使わずに討伐できるか挑戦してみよう。';
   } else {
     ovTtl.textContent='STAGE CLEAR'; ovSub.textContent='';
     ovMsg.innerHTML=BNAME[STAGES[stageIdx].boss][2]+' 撃破<br>SCORE <b>'+totalScore+'</b>';
@@ -1147,6 +1626,15 @@ function frame(now){
   if (dt>0.05) dt = 0.05;
   requestAnimationFrame(frame);
   if (mode!=='play' || !G){ if (G) render(); return; }
+
+  /* ヒットストップ：決め手の瞬間だけ時間が止まる */
+  if (G.hitStop > 0){
+    G.hitStop -= dt;
+    G.t += dt*0.15;
+    G.flash = Math.max(0,G.flash-dt*1.6);
+    render();
+    return;
+  }
 
   G.t += dt;
   G.bannerT = Math.max(0,G.bannerT-dt);
@@ -1180,6 +1668,7 @@ function render(){
   if (G.shake>.2) ctx.translate((Math.random()-.5)*G.shake,(Math.random()-.5)*G.shake);
   drawBG(); drawWorld();
   ctx.restore();
+  if (G.speed>.02) drawSpeedLines(Math.min(1,G.speed));
   drawHUD();
   if (G.flash>.01){ ctx.fillStyle='rgba(255,255,255,'+(G.flash*.55)+')';
     ctx.fillRect(0,0,VW,VH); }
@@ -1191,8 +1680,8 @@ const bKi=document.getElementById('bKi'), bSp=document.getElementById('bSp'),
 setInterval(()=>{ if (!G) return;
   const p=G.player;
   bKi.classList.toggle('dis', p.ki<6);
-  bSp.classList.toggle('dis', p.ki<30);
-  bForm.classList.toggle('dis', !((p.form===0&&p.ki>=40)||(p.form===1&&p.ki>=60)));
+  bSp.classList.toggle('dis', p.ki<20 && p.spHold<=0);
+  bForm.classList.toggle('dis', !(p.form<3 && p.ki>=FCOST[p.form+1]));
 },100);
 
 startStage(); mode='title'; showTitle();
