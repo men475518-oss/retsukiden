@@ -55,6 +55,24 @@
     background:#ffd75e;border:0;letter-spacing:.1em;box-shadow:0 4px 0 #a8761a;}
   #go:active{transform:translateY(3px);box-shadow:0 1px 0 #a8761a;}
   #hint{margin-top:16px;font-size:11px;color:#7b88ad;line-height:1.85;}
+  #menu{margin-top:14px;display:flex;flex-wrap:wrap;gap:7px;
+    justify-content:center;max-width:364px;}
+  #menu.hide{display:none;}
+  .mi{display:flex;align-items:center;gap:9px;padding:8px 12px;cursor:pointer;
+    background:rgba(22,24,42,.9);border:2px solid rgba(255,255,255,.22);
+    color:#dfe6ff;font-size:13px;font-weight:700;text-align:left;
+    width:352px;box-sizing:border-box;}
+  .mi:active{background:rgba(255,200,60,.30);border-color:#ffd75e;transform:scale(.97);}
+  .mi img{width:30px;height:38px;image-rendering:pixelated;flex:none;}
+  .mi .nm{display:block;}
+  .mi .rl{display:block;font-size:10px;font-weight:400;color:#93a0c6;
+    margin-top:3px;line-height:1.45;}
+  .mi.wide{justify-content:center;text-align:center;font-size:15px;}
+  .mi.back{width:168px;justify-content:center;text-align:center;
+    font-size:12px;color:#9fb2e0;}
+  .mi.d0{border-color:rgba(120,220,160,.6);}
+  .mi.d1{border-color:rgba(255,210,90,.65);}
+  .mi.d2{border-color:rgba(255,110,120,.7);}
 </style>
 </head>
 <body>
@@ -76,6 +94,7 @@
     <div id="sub">RETSUKIDEN</div>
     <div id="msg"></div>
     <button id="go">はじめる</button>
+    <div id="menu"></div>
     <div id="hint"></div>
   </div>
 </div>
@@ -362,6 +381,115 @@ const BOSS = [
 ];
 BOSS.forEach(b => { b.spr = b.pal.map(p => mk(b.art, p, b.px)); });
 
+/* ---------------- トレーニングの対戦相手 ----------------
+   原作そのままではなく、それぞれの「型」を借りた独自のキャラクターとして作る。
+   絵は 14x18。ボスと同じ仕組みに乗せるので三段階の配色を持つ。
+--------------------------------------------------------- */
+const T_ZAI = [                                   /* 培兵：小柄で自爆する尖兵 */
+"..............","..............","..............","....CCCCCC....",
+"...CMMMMMMC...","..CMMEEEEMMC..","..CMMMMMMMMC..","...MMMMMMMM...",
+"..AMMMMMMMMA..",".AAMMMMMMMMAA.",".AAMMMMMMMMAA.","..AMMMMMMMMA..",
+"...MMMMMMMM...","...MMM..MMM...","...DDD..DDD...","..DDDD..DDDD..",
+"..............",".............."];
+const T_SAI = [                                   /* 戦王子：逆立つ髪と戦闘服 */
+".....H..H.....","....HHHHHH....","...HHHHHHHH...","...HHSSSSHH...",
+"...HSSSSSSH...","...SEESSEECC..","....SSSSSS....",".....SSSS.....",
+"...AAMMMMAA...","..AAAMMMMAAA..","..AAAMDDMAAA..","...AAMMMMAA...",
+"....MMMMMM....","....SS..SS....","....MM..MM....","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+const T_ZEL = [                                   /* 氷帝：角と尾を持つ帝王 */
+"..C........C..","..CC......CC..","...MMMMMMMM...","..MMMMMMMMMM..",
+"..MMEEMMEEMM..","..MMMMMMMMMM..","...MMMMMMMM...","....MMMMMM....",
+"..AAMMMMMMAA..",".AAAMMMMMMAAA.",".AAAMMDDMMAAA.","..AAMMMMMMAA..",
+"...MMMMMMMM..D","...MMM..MMM.DD","...MMM..MMM.D.","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+const T_KIM = [                                   /* 合成体：斑模様の甲殻 */
+"....C....C....","...CCC..CCC...","...MMMMMMMM...","..MMMMMMMMMM..",
+"..MMEEMMEEMM..","..MMMMMMMMMM..","...MMMMMMMM...",".AAMMMMMMMMAA.",
+"AAAMMMMMMMMAAA","AAAMMMDDMMMAAA","AAAMMMDDMMMAAA",".AAMMMMMMMMAA.",
+"..MMMMMMMMMM..","..MMMM..MMMM..","..MMM....MMM..","..DDD....DDD..",
+".DDDD....DDDD.",".............."];
+const T_MUJ = [                                   /* 魔童：頭の触角と丸い体 */
+"......C.......",".....CC.......","....CC........","...MMMMMMMM...",
+"..MMMMMMMMMM..","..MMEEMMEEMM..","..MMMMMMMMMM..","...MMMMMMMM...",
+"..AMMMMMMMMA..",".AAMMMMMMMMAA.",".AAMMMMMMMMAA.","..MMMMMMMMMM..",
+"...MMMMMMMM...","...MMM..MMM...","...MMM..MMM...","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+const T_MAG = [                                   /* 大魔王：触角とマント */
+"...C......C...","....CC..CC....","...MMMMMMMM...","..MMMMMMMMMM..",
+"..CMEEMMEEMC..","..MMMMMMMMMM..","...MMMMMMMM...","...AAAAAAAA...",
+"..AAAMMMMAAA..",".AAAAMMMMAAAA.",".AAAAMDDMAAAA.","..AAAMMMMAAA..",
+"...AAMMMMAA...","....MMMMMM....","....MM..MM....","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+
+/* 相手ごとの持ち技。updateBoss がこの文字列を見て行動を足す */
+const TRAIN = [
+ { art:T_ZAI, px:3, skill:'burst', label:'培兵 ザイバ',
+   role:'追い詰めると自爆する尖兵。まずはここから',
+   base:{hp:340, atk:.75, spd:.9},
+   name:['培兵 ザイバ','培兵 ザイバ・怒','爆兵 ザイバ'],
+   aura:['#8fd868','#b8f04a','#ff6a3a'],
+   pal:[{M:'#4e8c3a',D:'#204a18',A:'#8fd868',C:'#d8f0a0',E:'#ffe14d'},
+        {M:'#6aa832',D:'#2c5a12',A:'#b8f04a',C:'#e8ffa0',E:'#ff8a3a'},
+        {M:'#a8c42a',D:'#4a5a0c',A:'#ff6a3a',C:'#fff',E:'#ff3a3a'}] },
+
+ { art:T_SAI, px:3, skill:'prince', label:'戦王子 サイガ',
+   role:'高速の格闘と気弾連射。追い込むと金色に燃え上がる',
+   base:{hp:620, atk:1.0, spd:1.15},
+   name:['戦王子 サイガ','戦王子 サイガ・昂','超戦士 サイガ'],
+   aura:['#6a8ad0','#ffd54a','#ffe98a'],
+   pal:[{H:'#1a1a26',S:'#f3c795',M:'#e8ecf5',D:'#2b3346',A:'#2a4a90',C:'#4de08a',E:'#2a2a3a'},
+        {H:'#ffd54a',S:'#f3c795',M:'#f2f6ff',D:'#3a3320',A:'#2a4a90',C:'#4de08a',E:'#2a2a3a'},
+        {H:'#ffe98a',S:'#ffd9ac',M:'#ffffff',D:'#4a4020',A:'#3a5aa8',C:'#7dffb0',E:'#0f0f18'}] },
+
+ { art:T_ZEL, px:3, skill:'emperor', label:'氷帝 ゼルド',
+   role:'指弾と輪気斬で削る帝王。形態が上がるほど速い',
+   base:{hp:700, atk:1.05, spd:1.0},
+   name:['氷帝 ゼルド','氷帝 ゼルド・変','完全体 ゼルド'],
+   aura:['#c08aff','#8ab0ff','#ffffff'],
+   pal:[{M:'#e8e4f0',D:'#6a5a8c',A:'#7a4ad0',C:'#c0a0ff',E:'#ff4d6a'},
+        {M:'#f0eef8',D:'#5a4a8c',A:'#4a6ad0',C:'#8ab0ff',E:'#ff3a5a'},
+        {M:'#ffffff',D:'#8a94b0',A:'#d0d8ee',C:'#ffffff',E:'#ff2f5a'}] },
+
+ { art:T_KIM, px:3, skill:'chimera', label:'合成体 キメラ',
+   role:'こちらの気を吸い、体力を再生する。完全体になると手が付けられない',
+   base:{hp:820, atk:1.1, spd:.95},
+   name:['合成体 キメラ','合成体 キメラ・進','完全体 キメラ'],
+   aura:['#5affc0','#8affd0','#e8ff8a'],
+   pal:[{M:'#3a7a4a',D:'#16321f',A:'#1a1a26',C:'#ffb43a',E:'#ff4d4d'},
+        {M:'#4a9a5a',D:'#1c4028',A:'#2a2a3a',C:'#ffd04a',E:'#ff6a4a'},
+        {M:'#8fd86a',D:'#2c5a2a',A:'#e8f0d8',C:'#ffe14d',E:'#ff3a3a'}] },
+
+ { art:T_MUJ, px:3, skill:'majin', label:'魔童 ムジン',
+   role:'弾力のある体で打撃が効きにくい。菓子化光線に注意',
+   base:{hp:900, atk:1.0, spd:.9},
+   name:['魔童 ムジン','魔童 ムジン・悪','純悪 ムジン'],
+   aura:['#ff8ad0','#ff5aa0','#d04aff'],
+   pal:[{M:'#f0a0c8',D:'#a04a78',A:'#ffd24a',C:'#ff8ad0',E:'#2a2a3a'},
+        {M:'#e878b0',D:'#8c2f60',A:'#ffc03a',C:'#ff5aa0',E:'#1a1a26'},
+        {M:'#b0a0c0',D:'#4a3a5c',A:'#d04aff',C:'#ffffff',E:'#ff2f5a'}] },
+
+ { art:T_MAG, px:3, skill:'demon', label:'大魔王 マグラ',
+   role:'伸びる腕と口砲、そして子鬼を吐き出す魔族の王',
+   base:{hp:960, atk:1.15, spd:.92},
+   name:['大魔王 マグラ','大魔王 マグラ・覇','魔神 マグラ'],
+   aura:['#8ae86a','#c04aff','#ff4d4d'],
+   pal:[{M:'#6aa86a',D:'#2c4a2c',A:'#7a3a9a',C:'#e8d8a0',E:'#ff4d4d'},
+        {M:'#5a9a5a',D:'#243c24',A:'#5a2a8c',C:'#ffd24a',E:'#ff3a3a'},
+        {M:'#3a6a4a',D:'#16301c',A:'#8c1a2a',C:'#ffffff',E:'#ffe14d'}] }
+];
+/* トレーニングの相手もボス配列に載せてしまえば、変身も体力バーもそのまま動く */
+const TRAIN_I0 = BOSS.length;
+TRAIN.forEach(t => BOSS.push(t));
+BOSS.forEach(b => { if (!b.spr) b.spr = b.pal.map(p => mk(b.art, p, b.px)); });
+
+/* CPUの強さ。同じ相手でも体力・攻撃・速さ・思考の速さが変わる */
+const DIFF = [
+ {label:'よわい', hp:.55, atk:.55, spd:.78, think:1.7, note:'技を覚えるための練習台'},
+ {label:'ふつう', hp:1.0, atk:1.0, spd:1.0, think:1.0, note:'原作の強さを想定した設定'},
+ {label:'つよい', hp:1.9, atk:1.6, spd:1.28, think:.62, note:'全力で挑まないと勝てない'}
+];
+
 /* ---------------- audio ---------------- */
 let AC=null, muted=false, mg=null;
 function initAudio(){ if (AC) return;
@@ -557,8 +685,8 @@ function clamp(v,a,b){ return v<a?a:v>b?b:v; }
 function aabb(a,b){ return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y; }
 function box(o){ return {x:o.x, y:o.y, w:o.w||PW, h:o.h||PH}; }
 
-function startStage(){
-  const S = STAGES[stageIdx];
+function startStage(stage){
+  const S = stage || STAGES[stageIdx];
   const plats = [];
   S.pl.forEach(p => plats.push({x:p[0],y:p[1],w:p[2],h:p[3],px:p[0],py:p[1],mv:false}));
   S.mv.forEach(m => plats.push({x0:m[0],y0:m[1],x:m[0],y:m[1],w:m[2],h:m[3],
@@ -572,16 +700,44 @@ function startStage(){
       atkT:0, comboT:0, combo:0, hitT:0, invT:0, beamT:0, kiCd:0, spCd:0,
       formCd:0, chSnd:0, dead:false, stand:null, safeX:sx, safeY:sy,
       fly:false, flyLock:0, dive:false, blinkCd:0, aiT:0, mash:0, prevAtk:0,
-      chg:0, spHold:0, spLv:0, spLock:false},
+      chg:0, spHold:0, spLv:0, spLock:false, candyT:0, discCd:0, flashCd:0},
     enemies:[], shots:[], parts:[], beams:[], pops:[],
     rings:[], ai:[], clash:null, hitStop:0, pillar:null, speed:0, skyFlash:0,
     spawned:S.spawn.map(()=>false),
-    wave:0, waveGap:1.1, waveMsg:'',
+    wave:0, waveGap:1.1, waveMsg:'', train:null,
     boss:null, bossTrig:false, score:0, clearT:0, bannerT:2.2, bossBanner:0
   };
   mode='play'; bgmS=0;
 }
 function newGame(){ stageIdx=0; totalScore=0; startStage(); }
+
+/* ---------------- トレーニングモード ----------------
+   1対1の他流試合。相手と強さを選んで、修行場で差し向かいになる。
+------------------------------------------------------- */
+const TRAIN_STAGE = {
+  name:'修行の地', type:'train', bg:'rock', w:960,
+  sky:['#f0cf9a','#c07a70','#4a2c4a'],
+  ground:'#6a4a2a', ground2:'#422c18', far:'#a07a86', near:'#5c3f52',
+  boss:0, bossHp:600, bossX:[16, 944],
+  start:[120, GY],
+  gap:[], spike:[],
+  pl:[[120,362,110,12],[430,300,120,12],[730,362,110,12],
+      [270,222,100,12],[600,222,100,12]],
+  mv:[[380,152,80,12,1,0,120,0.7]],
+  spawn:[]
+};
+let trainChar = 0, trainDiff = 1;
+function startTraining(ci, di){
+  trainChar = ci; trainDiff = di;
+  const S = TRAIN_STAGE, d = DIFF[di], t = TRAIN[ci];
+  S.boss = TRAIN_I0 + ci;
+  S.bossHp = Math.round(t.base.hp * d.hp);
+  startStage(S);
+  G.train = { ci, di, atk:t.base.atk*d.atk, spd:t.base.spd*d.spd, think:d.think };
+  spawnBoss();
+  G.bannerT = 0;
+  G.player.ki = 50;
+}
 
 /* ---------------- world helpers ---------------- */
 function solidGround(x){
@@ -695,7 +851,7 @@ function updatePlayer(dt){
   const p = G.player, S = G.S;
   if (p.dead) return;
   for (const k of ['atkT','kiCd','spCd','formCd','invT','hitT','beamT','comboT',
-                   'blinkCd','flyLock'])
+                   'blinkCd','flyLock','candyT','discCd','flashCd'])
     p[k] = Math.max(0, p[k]-dt);
   if (p.comboT <= 0) p.combo = 0;
   p.mash = Math.max(0, p.mash - dt*1.5);
@@ -704,9 +860,12 @@ function updatePlayer(dt){
 
   /* ---- 変身（四段階） ---- */
   if (K.form && p.formCd <= 0){
-    if (p.form < 3 && p.ki >= FCOST[p.form+1]) transform(p.form+1);
+    if (p.candyT > 0){ p.formCd = .4; pop(p.x, p.y-16, '力が出ない…', '#ff8ad0'); }
+    else if (p.form < 3 && p.ki >= FCOST[p.form+1]) transform(p.form+1);
     else p.formCd = .3;
   }
+  if (p.candyT > 0 && Math.random() < dt*6)
+    part(p.x+PW/2, p.y+PH/2, '#ff8ad0', 1, 40, .35);
   if (p.form>0){
     p.ki -= FDRAIN[p.form]*dt;
     if (p.ki<=0){ p.ki=0; p.form--; SFX.down(); G.shake=6;
@@ -749,6 +908,37 @@ function updatePlayer(dt){
     p.spHold = 0; p.spLv = 0;
   }
 
+  /* ---- 気を貯めながらの派生技 ---- */
+  if (K.charge && p.beamT<=0 && !beaming){
+    /* 溜め＋気弾＝輪気斬。切れ味の鋭い気の円盤を投げる */
+    if (K.ki && p.discCd<=0 && p.ki>=18){
+      p.discCd = .9; p.ki -= 18; p.atkT = .2; SFX.beam();
+      const dcol = AURA_COL[p.form];
+      G.shots.push({x:p.x+(p.dir>0?PW:-14), y:p.y+PH*.36, w:16, h:16,
+        vx:p.dir*270, vy:0, dmg:26*FATK[p.form]*(p.candyT>0?.5:1), from:'p',
+        col:dcol, life:3.2, disc:1, spin:0, hom:1});
+      ring(p.x+PW/2, p.y+PH*.4, 5, 46, dcol, .3);
+      pop(p.x, p.y-16, '輪気斬！', dcol);
+    }
+    /* 溜め＋攻撃＝閃光拳。周りの相手の目をくらませる */
+    if (K.atk && p.flashCd<=0 && p.ki>=12){
+      K.atk = 0; p.flashCd = 2.2; p.ki -= 12;
+      G.flash = Math.max(G.flash, .85); G.shake = Math.max(G.shake, 8);
+      SFX.form(); speed(.4);
+      ring(p.x+PW/2, p.y+PH/2, 8, 190, '#ffffff', .5);
+      pop(p.x, p.y-16, '閃光拳！', '#fff8c0');
+      for (const e of G.enemies){
+        if (!e.alive) continue;
+        if (Math.hypot(e.x-p.x, e.y-p.y) < 200){ e.stun = 1.4; e.vx = 0; }
+      }
+      const bz = G.boss;
+      if (bz && bz.alive && Math.hypot(bz.x-p.x, bz.y-p.y) < 230){
+        bz.st = Math.max(bz.st, 1.3); bz.state = 'idle'; bz.vx = 0;
+        pop(bz.x, bz.y-12, '目がくらんだ！', '#fff8c0');
+      }
+    }
+  }
+
   /* ---- 気を貯める ---- */
   const charging = K.charge && p.beamT<=0 && p.atkT<=0 && !beaming;
   if (charging){
@@ -788,7 +978,7 @@ function updatePlayer(dt){
       afterimg(PSPR[p.form][p.pose||'jump'], p.x, p.y+PYOFF[p.form], p.dir<0,
         AURA_COL[p.form], .26); }
   }
-  p.vx = mv * (p.fly ? 138 : 118) * FSPD[p.form];
+  p.vx = mv * (p.fly ? 138 : 118) * FSPD[p.form] * (p.candyT>0 ? .55 : 1);
 
   if (K.jump && !locked && p.jumps<2){
     K.jump=0; p.vy=-270; p.jumps++; p.onGround=false; p.stand=null; p.flyLock=.16;
@@ -821,7 +1011,7 @@ function updatePlayer(dt){
     const reach = blinked?36:30;
     const hb = {x: p.dir>0 ? p.x+PW-4 : p.x-reach+4, y:p.y+12, w:reach, h:PH-22};
     const fin = p.combo===3;
-    const dmg = 11*FATK[p.form]*(fin?1.75:1)*(blinked?1.4:1);
+    const dmg = 11*FATK[p.form]*(fin?1.75:1)*(blinked?1.4:1)*(p.candyT>0?.5:1);
     let hitAny = false;
     for (const e of G.enemies) if (e.alive && aabb(hb,box(e))){
       damage(e,dmg,p.dir*(fin?250:130));
@@ -854,7 +1044,7 @@ function updatePlayer(dt){
   if (carry && p.onGround){ p.x += carry.dx; p.y += carry.dy; }
   p.x += p.vx*dt; p.y += p.vy*dt;
 
-  const minX = G.bossTrig ? Math.max(0, S.w-VW) : 0;
+  const minX = (G.bossTrig && S.type!=='train') ? Math.max(0, S.w-VW) : 0;
   p.x = clamp(p.x, minX, S.w-PW);
 
   p.stand = null;
@@ -924,7 +1114,7 @@ function spawnEnemy(type, x, yoff, opt){
   const e = {type, x, y: base + (yoff||0), w:t.w, h:t.h, vx:0, vy:0,
     hp:t.hp, maxHp:t.hp, alive:true, dir:-1, anim:0, cd:rnd(.6,1.8),
     hurtT:0, ph:rnd(0,6), lv:0, awakeT:0, stand:null, launch:0,
-    fuse:0, split:false, regT:0};
+    fuse:0, split:false, regT:0, stun:0};
   if (opt) Object.assign(e, opt);
   /* 天空ステージには地面が無いので、歩く敵は浮島の上に置く */
   if (G.S.type==='sky' && type!=='fly'){
@@ -1002,8 +1192,9 @@ function awaken(e){
 function damage(e,d,kx){
   if (!e.alive) return;
   if (e.isBoss && (e.morphT > 0 || e.state==='vanish')) return;  /* 変身中・瞬間移動中は無敵 */
+  e.regT = 0;                                    /* 殴られている間は再生できない */
+  if (e.isBoss && e.skill==='majin') d *= .62;   /* 弾力のある体は打撃が通りにくい */
   e.hp -= d; e.hurtT = .14; e.vx = kx||0;
-  if (!e.isBoss) e.regT = 0;      /* 再生体は殴られている間は再生できない */
   part(e.x+e.w/2, e.y+e.h/2, '#ffe9a0', 6, 110, .3);
   pop(e.x+e.w/2, e.y-4, ''+Math.round(d), '#ffe14d');
   if (!e.isBoss && e.lv===0 && e.hp>0 && e.hp/e.maxHp < ET[e.type].awake) awaken(e);
@@ -1039,6 +1230,17 @@ function updateEnemies(dt){
     e.hurtT = Math.max(0,e.hurtT-dt);
     e.awakeT = Math.max(0,e.awakeT-dt);
     e.anim += dt*(7 + e.lv*3);
+
+    /* 閃光拳で目がくらんでいる間は動けない */
+    if (e.stun > 0){
+      e.stun -= dt;
+      e.vy += 640*dt; e.y += e.vy*dt;
+      e.stand = null; landOn(e, e.h, dt);
+      e.vx *= .86; e.x += e.vx*dt;
+      if (Math.random()<.3) part(e.x+e.w/2, e.y-6, '#fff8c0', 1, 30, .3);
+      if (e.y > WH+60) ringOut(e);
+      continue;
+    }
 
     /* 烈撃で打ち上げられている間は吹き飛びに専念 */
     if (e.launch>0){
@@ -1151,11 +1353,17 @@ function updateEnemies(dt){
 function spawnBoss(){
   const S = G.S, sp = BOSS[S.boss].spr[0];
   const floor = (S.bossY!=null) ? S.bossY : GY;
-  const bx = S.type==='arena' ? S.ring[0]+S.ring[1]-sp.width-10 : S.w-140;
+  /* 一対一は最初から向かい合わせに立たせる */
+  const bx = S.type==='arena' ? S.ring[0]+S.ring[1]-sp.width-10
+           : S.type==='train' ? (S.start[0]+250)
+           : S.w-140;
   G.boss = { isBoss:true, idx:S.boss, x:bx, y:floor-sp.height,
     w:sp.width-14, h:sp.height, vx:0, vy:0, dir:-1,
     hp:S.bossHp, maxHp:S.bossHp, alive:true, hurtT:0, anim:0,
-    state:'idle', st:1.2, phase:1, morphT:0, tele:0, stand:null };
+    state:'idle', st:1.2, phase:1, morphT:0, tele:0, stand:null,
+    atkM:G.train?G.train.atk:1, spdM:G.train?G.train.spd:1,
+    thinkM:G.train?G.train.think:1,
+    skill:BOSS[S.boss].skill||null, absorb:0, regT:0, burst:0, healed:false };
   G.bossTrig = true; G.bossBanner = 2.2;
   SFX.boss(); G.shake = 16;
 }
@@ -1201,16 +1409,89 @@ function updateBoss(dt){
     pillar(b.x+b.w/2, col, .8);
     G.bossBanner = 1.8;
     pop(b.x, b.y-12, BOSS[b.idx].name[b.phase-1] + ' 変身！', col);
-    /* phase 3 summons adds */
-    if (b.phase===3) for (let i=0;i<2;i++)
+    /* 第3形態では手下を呼ぶ。ただしトレーニングは一対一なので呼ばない
+       （大魔王マグラだけは召喚が持ち技なので、そちらで別に出る）      */
+    if (b.phase===3 && !G.train) for (let i=0;i<2;i++)
       spawnEnemy(i?'fly':'elite', clamp(b.x+rnd(-150,60), G.S.w-VW+20, G.S.w-50), i?-160:0);
     return;
   }
 
-  const spdM = 1 + (b.phase-1)*.4;
+  const spdM = (1 + (b.phase-1)*.4) * (b.spdM||1);
+  const thinkM = b.thinkM||1;
+
+  /* ---- 相手ごとの特性 ---- */
+  if (b.skill==='chimera'){
+    /* 合成体：叩くのをやめると再生し、密着すると気を吸われる */
+    b.regT += dt;
+    if (b.regT > 1.8 && b.hp < b.maxHp){
+      b.hp = Math.min(b.maxHp, b.hp + 15*dt);
+      if (Math.random()<.3) G.parts.push({x:b.x+rnd(0,b.w), y:b.y+b.h,
+        vx:rnd(-12,12), vy:rnd(-70,-30), life:.4, max:.4,
+        col:'#5affc0', sz:rnd(2,4), g:0});
+    }
+    const near = Math.hypot((p.x+PW/2)-(b.x+b.w/2), (p.y+PH/2)-(b.y+b.h/2));
+    if (near < 58 && p.ki > 0 && !p.dead){
+      p.ki = Math.max(0, p.ki - 24*dt);
+      b.hp = Math.min(b.maxHp, b.hp + 9*dt);
+      if (Math.random()<.35){
+        const a2 = Math.atan2((b.y+b.h/2)-(p.y+PH/2), (b.x+b.w/2)-(p.x+PW/2));
+        G.parts.push({x:p.x+PW/2, y:p.y+PH/2, vx:Math.cos(a2)*150,
+          vy:Math.sin(a2)*150, life:.35, max:.35, col:'#5affc0', sz:3, g:0});
+      }
+      if (Math.random()<dt*1.4) pop(p.x, p.y-18, '気を吸われる！', '#5affc0');
+    }
+  }
+  if (b.skill==='majin' && !b.healed && b.hp/b.maxHp < .34){
+    /* 魔童：一度だけ完全再生する */
+    b.healed = true;
+    b.hp = b.maxHp*.66;
+    SFX.form(); G.shake=18; G.flash=.4; freeze(.14);
+    ring(b.x+b.w/2, b.y+b.h/2, 8, 150, '#ff8ad0', .7);
+    part(b.x+b.w/2, b.y+b.h/2, '#ff8ad0', 40, 200, .9);
+    pop(b.x, b.y-14, '完全再生！！', '#ff8ad0');
+  }
+  if (b.skill==='burst'){
+    /* 培兵：追い詰められると抱きついて自爆する */
+    if (b.burst<=0 && !b.burstDone && b.hp/b.maxHp < .32){
+      b.burst = 2.1; b.burstDone = true; b.state='idle'; b.st=99;
+      SFX.awake(); G.shake=12;
+      pop(b.x, b.y-14, '自爆する気だ！', '#ff6a3a');
+    }
+    if (b.burst > 0){
+      b.burst -= dt;
+      b.vx += (b.dir*210*spdM - b.vx)*Math.min(1,dt*4);
+      b.vy += 640*dt; b.y += b.vy*dt;
+      b.stand=null; landOn(b, b.h, dt);
+      b.x += b.vx*dt;
+      const bbz = bossBounds(b); b.x = clamp(b.x, bbz.x0, bbz.x1);
+      if (Math.random()<.6) part(b.x+b.w/2, b.y+b.h/2, '#ff6a3a', 2, 90, .3);
+      if (b.burst <= 0){
+        const cx = b.x+b.w/2, cy = b.y+b.h/2;
+        G.shake=26; G.flash=.8; freeze(.18); speed(.7); G.skyFlash=.7;
+        ring(cx, cy, 10, 260, '#ff6a3a', .9);
+        part(cx, cy, '#ff9c2e', 60, 320, 1.1);
+        if (p.invT<=0 && Math.hypot(p.x+PW/2-cx, p.y+PH/2-cy) < 110)
+          hurtPlayer(46*(b.atkM||1), (p.x<cx?-1:1)*280);
+        pop(cx, cy-10, '自爆！！', '#ff6a3a');
+        damage(b, 999999, 0);
+      }
+      return;
+    }
+  }
+
   const dx = (p.x+PW/2)-(b.x+b.w/2), dy = (p.y+PH/2)-(b.y+b.h*.45);
   b.dir = dx>0?1:-1;
   b.st -= dt;
+
+  /* ---- 持ち技の選択：通常行動より先に、その相手らしい技を選ぶ ---- */
+  if (b.state==='idle' && b.st<=0 && b.skill){
+    const rs = Math.random();
+    if (b.skill==='prince'  && rs<.40){ b.state='volley'; b.st=.95; b.cnt=0; b.vt=.12; }
+    else if (b.skill==='emperor' && rs<.38){ b.state='disc';   b.st=.72; }
+    else if (b.skill==='majin'   && rs<.34){ b.state='candy';  b.st=.80; }
+    else if (b.skill==='demon'   && rs<.26){ b.state='arm';    b.st=.70; }
+    else if (b.skill==='demon'   && rs<.44){ b.state='summon'; b.st=.95; }
+  }
 
   if (b.state==='idle'){
     b.vx += (b.dir*40*spdM - b.vx)*Math.min(1,dt*3);
@@ -1226,22 +1507,23 @@ function updateBoss(dt){
     }
   } else if (b.state==='dash'){
     b.vx += (b.dir*250*spdM - b.vx)*Math.min(1,dt*6);
-    if (b.st<=0){ b.state='idle'; b.st=rnd(.6,1.2)/spdM; }
+    if (b.st<=0){ b.state='idle'; b.st=rnd(.6,1.2)/spdM*thinkM; }
   } else if (b.state==='leap'){
     b.vx += (b.dir*150*spdM - b.vx)*Math.min(1,dt*3);
     if (b.st<=0 && b.vy===0){ b.state='idle'; b.st=.7;
       G.shake=14; part(b.x+b.w/2,b.y+b.h,'#fff',18,180,.5);
-      if (Math.abs(dx)<70 && p.invT<=0) hurtPlayer(14, (p.x<b.x?-1:1)*200); }
+      if (Math.abs(dx)<70 && p.invT<=0) hurtPlayer(14*(b.atkM||1), (p.x<b.x?-1:1)*200); }
   } else if (b.state==='shoot'){
     b.vx *= .9;
     if (b.st<=0){
-      b.state='idle'; b.st=rnd(.7,1.3)/spdM;
+      b.state='idle'; b.st=rnd(.7,1.3)/spdM*thinkM;
       const n = 2 + b.phase;
       for (let i=0;i<n;i++){
         const a = Math.atan2(dy,dx) + (i-(n-1)/2)*.20;
         G.shots.push({x:b.x+b.w/2, y:b.y+b.h*.45, w:12, h:12,
           vx:Math.cos(a)*(185+b.phase*24), vy:Math.sin(a)*(185+b.phase*24),
-          dmg:11+b.phase*2, from:'e', col:BOSS[b.idx].aura[b.phase-1], life:3.2});
+          dmg:(11+b.phase*2)*(b.atkM||1), from:'e',
+          col:BOSS[b.idx].aura[b.phase-1], life:3.2});
       }
       if (b.phase===3){  /* ring burst */
         for (let i=0;i<8;i++){ const a = i/8*Math.PI*2;
@@ -1264,6 +1546,59 @@ function updateBoss(dt){
   } else if (b.state==='beam'){
     b.vx *= .9;
     if (b.st<=0){ b.state='idle'; b.st=1.05; }
+  } else if (b.state==='volley'){       /* 気弾連射 */
+    b.vx *= .88;
+    b.vt -= dt;
+    if (b.vt<=0 && b.cnt < 4+b.phase){
+      b.vt = .11; b.cnt++;
+      const a2 = Math.atan2(dy,dx) + rnd(-.13,.13);
+      G.shots.push({x:b.x+b.w/2, y:b.y+b.h*.45, w:10, h:10,
+        vx:Math.cos(a2)*310, vy:Math.sin(a2)*310, dmg:8*(b.atkM||1), from:'e',
+        col:BOSS[b.idx].aura[b.phase-1], life:2.4});
+      SFX.ki();
+    }
+    if (b.st<=0){ b.state='idle'; b.st=rnd(.5,1.0)*thinkM; }
+  } else if (b.state==='disc'){         /* 輪気斬：追尾する気の円盤 */
+    b.vx *= .9;
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.7,1.2)*thinkM;
+      const a2 = Math.atan2(dy,dx);
+      G.shots.push({x:b.x+b.w/2, y:b.y+b.h*.4, w:16, h:16,
+        vx:Math.cos(a2)*205, vy:Math.sin(a2)*205, dmg:17*(b.atkM||1), from:'e',
+        col:'#8ce8ff', life:4.2, disc:1, spin:0});
+      SFX.beam(); pop(b.x, b.y-12, '輪気斬', '#8ce8ff');
+    }
+  } else if (b.state==='candy'){        /* 菓子化光線 */
+    b.vx *= .9;
+    if (Math.random()<.5) part(b.x+b.w/2, b.y+b.h*.42, '#ff8ad0', 1, 70, .3);
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.8,1.4)*thinkM;
+      const a2 = Math.atan2(dy,dx);
+      G.shots.push({x:b.x+b.w/2, y:b.y+b.h*.42, w:12, h:12,
+        vx:Math.cos(a2)*255, vy:Math.sin(a2)*255, dmg:6*(b.atkM||1), from:'e',
+        col:'#ff8ad0', life:3, candy:1});
+      SFX.ki(); pop(b.x, b.y-12, '菓子化光線', '#ff8ad0');
+    }
+  } else if (b.state==='arm'){          /* 伸腕：腕が伸びて殴り抜く */
+    b.vx *= .85;
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.6,1.1)*thinkM;
+      G.shots.push({x:b.x+(b.dir>0?b.w-6:-20), y:b.y+b.h*.42-5, w:26, h:12,
+        vx:b.dir*440, vy:0, dmg:16*(b.atkM||1), from:'e',
+        col:BOSS[b.idx].aura[b.phase-1], life:.6, arm:1,
+        ax:b.x+b.w/2, ay:b.y+b.h*.42});
+      SFX.punch(); G.shake=8; pop(b.x, b.y-12, '伸腕', '#8ae86a');
+    }
+  } else if (b.state==='summon'){       /* 子鬼を吐き出す */
+    b.vx *= .9;
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.9,1.5)*thinkM;
+      for (let i=0;i<2;i++)
+        spawnEnemy(i?'bomb':'run', clamp(b.x+rnd(-80,80), 24, G.S.w-44), -70);
+      SFX.awake(); G.shake=10;
+      ring(b.x+b.w/2, b.y+b.h*.5, 6, 80, '#8ae86a', .45);
+      pop(b.x, b.y-12, '魔族召喚', '#8ae86a');
+    }
   } else if (b.state==='vanish'){
     /* 瞬間移動で背後を取る */
     b.vx = 0; b.vy = 0;
@@ -1292,7 +1627,7 @@ function updateBoss(dt){
         afterimg(bossSprite(b), b.x-7, b.y, b.dir>0, BOSS[b.idx].aura[b.phase-1], .24); }
     }
     if (p.invT<=0 && aabb(box(b),box(p)))
-      hurtPlayer(b.state==='dash'?16:12, (p.x<b.x?-1:1)*190);
+      hurtPlayer((b.state==='dash'?16:12)*(b.atkM||1), (p.x<b.x?-1:1)*190);
   }
 }
 
@@ -1303,6 +1638,14 @@ function updateShots(dt){
     s.life -= dt; s.x += s.vx*dt; s.y += s.vy*dt;
     if (Math.random()<.5) G.parts.push({x:s.x+s.w/2,y:s.y+s.h/2,vx:rnd(-14,14),
       vy:rnd(-14,14),life:.22,max:.22,col:s.col,sz:2,g:0});
+    /* 輪気斬は回りながらしつこく追ってくる */
+    if (s.disc){
+      s.spin = (s.spin||0) + dt*13;
+      const a3 = Math.atan2((p.y+PH/2)-s.y, (p.x+PW/2)-s.x);
+      const sp3 = Math.hypot(s.vx,s.vy);
+      s.vx += (Math.cos(a3)*sp3 - s.vx)*Math.min(1,dt*1.7);
+      s.vy += (Math.sin(a3)*sp3 - s.vy)*Math.min(1,dt*1.7);
+    }
     /* 極烈以上の気弾はゆるく追尾する */
     if (s.hom && s.from==='p'){
       let best=null, bd=1e9;
@@ -1324,6 +1667,11 @@ function updateShots(dt){
         damage(G.boss,s.dmg,0); s.life=0; part(s.x,s.y,s.col,12,140,.35); }
     } else if (p.invT<=0 && aabb(s,box(p))){
       hurtPlayer(s.dmg, s.vx>0?130:-130); s.life=0; part(s.x,s.y,s.col,10,120,.35);
+      if (s.candy){        /* 菓子にされ、しばらく力が出ない */
+        p.candyT = 5; p.form = 0; p.spHold = 0;
+        ring(p.x+PW/2, p.y+PH/2, 6, 90, '#ff8ad0', .6);
+        pop(p.x, p.y-22, '菓子にされた！', '#ff8ad0');
+      }
     }
     if (s.y>WH+60 || s.y<-80 || s.x<-60 || s.x>G.S.w+60) s.life=0;
   }
@@ -1785,10 +2133,27 @@ function drawWorld(){
 
   for (const s of G.shots){
     ctx.save(); ctx.globalCompositeOperation='lighter';
-    ctx.fillStyle=s.col; ctx.globalAlpha=.55;
-    ctx.fillRect(s.x-3,s.y-3,s.w+6,s.h+6);
-    ctx.globalAlpha=1; ctx.fillRect(s.x,s.y,s.w,s.h);
-    ctx.fillStyle='#fff'; ctx.fillRect(s.x+s.w*.25,s.y+s.h*.25,s.w*.5,s.h*.5);
+    if (s.disc){                       /* 回転する気の円盤 */
+      ctx.translate(s.x+s.w/2, s.y+s.h/2); ctx.rotate(s.spin||0);
+      ctx.globalAlpha=.5; ctx.strokeStyle=s.col; ctx.lineWidth=6;
+      ctx.beginPath(); ctx.ellipse(0,0,13,4.5,0,0,Math.PI*2); ctx.stroke();
+      ctx.globalAlpha=1; ctx.lineWidth=2.6;
+      ctx.beginPath(); ctx.ellipse(0,0,13,4.5,0,0,Math.PI*2); ctx.stroke();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.ellipse(0,0,13,4.5,0,0,Math.PI*2); ctx.stroke();
+    } else if (s.arm){                 /* 本体から伸びる腕 */
+      ctx.globalAlpha=.9; ctx.strokeStyle=s.col; ctx.lineWidth=9;
+      ctx.beginPath(); ctx.moveTo(s.ax, s.ay);
+      ctx.lineTo(s.x+s.w/2, s.y+s.h/2); ctx.stroke();
+      ctx.fillStyle=s.col; ctx.globalAlpha=.55;
+      ctx.fillRect(s.x-3,s.y-3,s.w+6,s.h+6);
+      ctx.globalAlpha=1; ctx.fillRect(s.x,s.y,s.w,s.h);
+    } else {
+      ctx.fillStyle=s.col; ctx.globalAlpha=.55;
+      ctx.fillRect(s.x-3,s.y-3,s.w+6,s.h+6);
+      ctx.globalAlpha=1; ctx.fillRect(s.x,s.y,s.w,s.h);
+      ctx.fillStyle='#fff'; ctx.fillRect(s.x+s.w*.25,s.y+s.h*.25,s.w*.5,s.h*.5);
+    }
     ctx.restore();
   }
 
@@ -1850,9 +2215,9 @@ function drawHUD(){
   if (p.form>0){ ctx.fillStyle=AURA_COL[p.form]; ctx.font='bold 10px sans-serif';
     ctx.fillText(FNAME[p.form],172,31); }
   ctx.textAlign='right'; ctx.fillStyle='#c9d3f5'; ctx.font='bold 10px sans-serif';
-  ctx.fillText('SCORE '+(totalScore+G.score), VW-8, 15);
+  ctx.fillText('SCORE '+(G.train ? G.score : totalScore+G.score), VW-8, 15);
   ctx.fillStyle='#8a97c0'; ctx.font='bold 9px sans-serif';
-  ctx.fillText(G.S.name, VW-8, 28);
+  ctx.fillText(G.train ? ('修行  '+DIFF[G.train.di].label) : G.S.name, VW-8, 28);
   /* スカウター風の戦闘力表示 */
   const pw = powerLevel();
   const pwT = '戦闘力 '+pw.toLocaleString('en-US');
@@ -1862,7 +2227,13 @@ function drawHUD(){
   ctx.fillStyle = p.form>0 ? AURA_COL[p.form] : '#7fe08a';
   ctx.fillText(pwT, VW-8, 42);
   ctx.textAlign='left';
-  if (p.combo>1 && p.comboT>0){
+  if (p.candyT>0){
+    ctx.save();
+    ctx.font='bold 10px sans-serif'; ctx.fillStyle='#ff8ad0';
+    ctx.globalAlpha = Math.floor(G.t*8)%2 ? 1 : .45;
+    ctx.fillText('菓子化 '+p.candyT.toFixed(1), 8, 46);
+    ctx.restore();
+  } else if (p.combo>1 && p.comboT>0){
     ctx.save(); ctx.globalAlpha = clamp(p.comboT/.55,0,1);
     ctx.font='bold 12px sans-serif'; ctx.fillStyle='#ffd75e';
     ctx.fillText(p.combo+' 連撃', 8, 46); ctx.restore();
@@ -1928,15 +2299,93 @@ function drawHUD(){
 /* ---------------- overlays ---------------- */
 const ov=document.getElementById('overlay'), ovTtl=document.getElementById('ttl'),
       ovSub=document.getElementById('sub'), ovMsg=document.getElementById('msg'),
-      ovGo=document.getElementById('go'), ovHint=document.getElementById('hint');
+      ovGo=document.getElementById('go'), ovHint=document.getElementById('hint'),
+      ovMenu=document.getElementById('menu');
+
+/* 選択肢を並べる。act はクリックされたときに呼ばれる */
+function menu(items){
+  ovMenu.innerHTML = '';
+  ovMenu.classList.remove('hide');
+  items.forEach(it => {
+    const el = document.createElement('div');
+    el.className = 'mi' + (it.cls ? ' '+it.cls : '');
+    let html = '';
+    if (it.img) html += '<img src="'+it.img+'" alt="">';
+    html += '<span><span class="nm">'+it.name+'</span>' +
+            (it.role ? '<span class="rl">'+it.role+'</span>' : '') + '</span>';
+    el.innerHTML = html;
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      initAudio(); if (AC && AC.state==='suspended') AC.resume();
+      it.act();
+    });
+    ovMenu.appendChild(el);
+  });
+}
+function hideMenu(){ ovMenu.classList.add('hide'); ovMenu.innerHTML=''; }
+function startFight(){ ov.classList.add('hide'); hideMenu(); }
+
+/* 相手選び */
+function showSelect(){
+  mode='select'; ov.classList.remove('hide');
+  ovTtl.textContent='トレーニング'; ovSub.textContent='SELECT OPPONENT';
+  ovMsg.innerHTML='一対一の他流試合。戦う相手を選べ。';
+  ovGo.style.display='none';
+  ovHint.innerHTML='溜め＋気弾＝<b>輪気斬</b>／溜め＋攻撃＝<b>閃光拳</b><br>'+
+    '相手はCPU。次の画面で強さを three段階から選ぶ'.replace('three','三');
+  menu(TRAIN.map((t,i) => ({
+    name: t.label, role: t.role, img: BOSS[TRAIN_I0+i].spr[0].toDataURL(),
+    act: () => showDiff(i)
+  })).concat([{ name:'タイトルへ戻る', cls:'back', act: showTitle }]));
+}
+/* 強さ選び */
+function showDiff(ci){
+  mode='diff'; ov.classList.remove('hide');
+  const t = TRAIN[ci];
+  ovTtl.textContent=t.label; ovSub.textContent='SELECT LEVEL';
+  ovMsg.innerHTML=t.role+'<br>CPUの強さを選べ。';
+  ovGo.style.display='none';
+  ovHint.innerHTML='同じ相手でも、体力・攻撃力・速さ・反応が変わる。';
+  menu(DIFF.map((d,i) => ({
+    name: d.label, role: d.note, cls:'d'+i+' wide',
+    act: () => { startFight(); startTraining(ci, i); }
+  })).concat([{ name:'相手を選び直す', cls:'back', act: showSelect }]));
+}
+/* 決着 */
+function showTrainResult(win){
+  mode = 'trainEnd'; ov.classList.remove('hide');
+  const t = TRAIN[trainChar], d = DIFF[trainDiff];
+  ovTtl.textContent = win ? 'YOU WIN' : 'YOU LOSE';
+  ovSub.textContent = '';
+  ovMsg.innerHTML = t.label + '（' + d.label + '）に' +
+    (win ? '打ち勝った' : '敗れた') + '<br>SCORE <b>' + G.score + '</b>';
+  ovGo.style.display='none';
+  ovHint.innerHTML = win
+    ? 'もう一段上の強さでも通用するか試してみよう。'
+    : '気を貯めて変身し、瞬移打と輪気斬で崩そう。';
+  menu([
+    { name:'もう一度', cls:'wide',
+      act: () => { startFight(); startTraining(trainChar, trainDiff); } },
+    { name:'強さをかえる', cls:'back', act: () => showDiff(trainChar) },
+    { name:'相手をかえる', cls:'back', act: showSelect },
+    { name:'タイトルへ',   cls:'back', act: showTitle }
+  ]);
+}
 function showTitle(){
   mode='title'; ov.classList.remove('hide');
+  ovGo.style.display='none';
+  menu([
+    { name:'物語をはじめる', cls:'wide',
+      act: () => { startFight(); newGame(); } },
+    { name:'トレーニング',   cls:'wide', act: showSelect }
+  ]);
   ovTtl.textContent='烈気伝'; ovSub.textContent='RETSUKIDEN';
   ovMsg.innerHTML='荒野 → <b>天下一武道会</b> → <b>天空の塔</b> → 滅びの都 → 白の虚空。<br>'+
     '<b>四段変身</b>と<b>舞空術</b>で戦い、離れた敵には<b>瞬移打</b>。<br>'+
     '光線同士がぶつかれば<b>気の激突</b>。連打で押し勝て。';
-  ovGo.textContent='はじめる';
-  ovHint.innerHTML='武道会と虚空は<b>波状戦</b>。土俵から落とせば場外で一撃<br>'+
+  ovHint.innerHTML='<b>トレーニング</b>は6人の相手と一対一。強さは三段階<br>'+
+    '溜め＋気弾＝<b>輪気斬</b>／溜め＋攻撃＝<b>閃光拳</b><br>'+
+    '武道会と虚空は<b>波状戦</b>。土俵から落とせば場外で一撃<br>'+
     '天空の塔には地面が無い。落ちる前に飛べ<br>'+
     '<b>自爆兵</b>は近づくと爆発／<b>分身体</b>は倒すと分かれる／<b>再生体</b>は体力が戻る<br>'+
     '跳ボタン長押し＝<b>舞空術</b>／空中で攻撃＝急降下蹴り<br>'+
@@ -1945,7 +2394,9 @@ function showTitle(){
     'PC: ←→ / Space 跳・飛 / Z 攻撃 / X 気弾 / C 溜め波 / V 変身 / Shift 気を貯める';
 }
 function showOver(){
+  if (G && G.train) return showTrainResult(false);
   mode='over'; ov.classList.remove('hide');
+  hideMenu(); ovGo.style.display='';
   ovTtl.textContent='GAME OVER'; ovSub.textContent='';
   ovMsg.innerHTML=G.S.name+' で力尽きた<br>SCORE <b>'+(totalScore+G.score)+'</b>';
   ovGo.textContent='この章をやり直す';
@@ -1954,7 +2405,9 @@ function showOver(){
     'ボスの光線は、こちらの溜め波でぶつけ返せる。';
 }
 function showClear(){
+  if (G && G.train){ SFX.clear(); return showTrainResult(true); }
   SFX.clear(); totalScore += G.score;
+  hideMenu(); ovGo.style.display='';
   const last = stageIdx >= STAGES.length-1;
   mode = last?'ending':'clear';
   ov.classList.remove('hide');
@@ -1971,8 +2424,8 @@ function showClear(){
 }
 ovGo.addEventListener('click',()=>{
   initAudio(); if (AC && AC.state==='suspended') AC.resume();
-  ov.classList.add('hide');
-  if (mode==='title'||mode==='ending') newGame();
+  ov.classList.add('hide'); hideMenu();
+  if (mode==='ending') newGame();
   else if (mode==='clear'){ stageIdx++; startStage(); }
   else startStage();
 });
@@ -2012,7 +2465,8 @@ function frame(now){
 
   updateEnemies(dt); updateBoss(dt); updateShots(dt); updateBeams(dt); updateParts(dt);
 
-  const tx = G.bossTrig ? G.S.w-VW : clamp(G.player.x+PW/2-VW*.42, 0, G.S.w-VW);
+  const tx = (G.bossTrig && G.S.type!=='train') ? G.S.w-VW
+           : clamp(G.player.x+PW/2-VW*.42, 0, G.S.w-VW);
   const ty = clamp(G.player.y+PH/2-VH*.58, 0, WH-VH);
   G.camX += (tx-G.camX)*Math.min(1,dt*6);
   G.camY += (ty-G.camY)*Math.min(1,dt*4.5);
