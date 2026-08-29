@@ -323,57 +323,90 @@ for (const t in E_ART)
   ESPR[t] = [0,1].map(lv => E_ART[t].map(f => mk(f, EPAL[t][lv], PX)));
 
 /* ---------------- boss art ---------------- */
-const B_ART = [[
-"...C............C...","...CC..........CC...","....CC.MMMMMM.CC....",
-".....CMMMMMMMMC.....","......MMMMMMMM......",".....MMEEMMEEMM.....",
-".....MMMMMMMMMM.....","......MMMMMMMM......",".......MMMMMM.......",
-"...AAAMMMMMMMMAAA...","..AAAAMMMMMMMMAAAA..","..AAAAMMMDDMMMAAAA..",
-"..AAAAMMMDDMMMAAAA..","...AAAMMMMMMMMAAA...","....AAMMMMMMMMAA....",
-".....MMMMMMMMMM.....",".....MMMM..MMMM.....","....MMMM....MMMM....",
-"....MMM......MMM....","....DDD......DDD....","...DDDD......DDDD...",
-"..DDDDD......DDDDD.."],[
-"AA................AA","AAA..............AAA","AAAA....MMMM....AAAA",
-"AAAAA..MMMMMM..AAAAA","AAAAA.MMEEEEMM.AAAAA","AAAA..MMMMMMMM..AAAA",
-"AAA....MMMMMM....AAA","AA.....MMMMMM.....AA","A....CMMMMMMMMC....A",
-"....CCMMMMMMMMCC....","....CCMMMDDMMMCC....","....CCMMMDDMMMCC....",
-".....CMMMMMMMMC.....","......MMMMMMMM......","......MMMMMMMM......",
-"......MMM..MMM......",".....MMM....MMM.....",".....MMM....MMM.....",
-".....DDD....DDD.....","....DDDD....DDDD....","....DDD......DDD....",
-"...DDDD......DDDD..."],[
-"......C.C..C.C......","......CCCCCCCC......",".......MMMMMM.......",
-"......MMMMMMMM......",".....MMMEEEEMMM.....",".....MMMMMMMMMM.....",
+/* 各ボスは体格から作り分ける。20x18〜22 のドットを px3 で焼くので、
+   雑魚（12x14 px2）やトレーニング勢（14x18 px3）より一回り大きく立つ。 */
+
+/* 鬼将 ガドラ：長い角と牙、棘の肩当てを持つ鬼の将 */
+const B_GADORA = [
+"..C..............C..","..CC............CC..","...CC..........CC...",
+"....CC.MMMMMM.CC....",".....CMMMMMMMMC.....","......MMMMMMMM......",
+".....MMEEMMEEMM.....",".....MMMMMMMMMM.....","......MCCMMCCM......",
+".......MMMMMM.......","..AAAAMMMMMMMMAAAA..",".AAAAAMMMMMMMMAAAAA.",
+".AAAAAMMMDDMMMAAAAA.","..AAAAMMMDDMMMAAAA..","...AAAMMMMMMMMAAA...",
+"....AAMMMMMMMMAA....",".....MMMMMMMMMM.....",".....MMMM..MMMM.....",
+"....MMMM....MMMM....","....DDD......DDD....","...DDDD......DDDD...",
+"..DDDDD......DDDDD.."];
+
+/* 豪鬼 カルド：角を持たない武闘家。鉢巻と丸太のような腕 */
+const B_KARUDO = [
+"....................","......MMMMMMMM......",".....CCCCCCCCCC.....",
+"......MMMMMMMM......",".....MMEEMMEEMM.....",".....MMMMMMMMMM.....",
+"......MMMMMMMM......",".......MMMMMM.......","..AAAAMMMMMMMMAAAA..",
+".AAAAAMMMMMMMMAAAAA.","AAAAAAMMMMMMMMAAAAAA","AAAAAAMMMDDMMMAAAAAA",
+"AAAAAAMMMDDMMMAAAAAA",".AAAAAMMMMMMMMAAAAA.","..AAAAMMMMMMMMAAAA..",
+"...DDDMMMMMMMMDDD...","......MMMMMMMM......","......MMM..MMM......",
+".....MMMM..MMMM.....",".....DDDD..DDDD.....","....DDDDD..DDDDD....",
+"...DDDDD....DDDDD..."];
+
+/* 翼鬼 ヴァルガ：広げた翼が体より大きい天空の鬼 */
+const B_VARUGA = [
+"AAA..............AAA","AAAA...C....C...AAAA","AAAAA..CMMMMC..AAAAA",
+"AAAAAA.MMMMMM.AAAAAA","AAAAAAMEEMMEEMAAAAAA","AAAAAAMMMMMMMMAAAAAA",
+"AAAAA..MMMMMM..AAAAA","AAAA....MMMM....AAAA","AAA.....MMMM.....AAA",
+"AA.....MMMMMM.....AA","......MMMDDMMM......","......MMMDDMMM......",
+"......MMMMMMMM......",".....CMMMMMMMMC.....","......MMMMMMMM......",
+".......MMMMMM.......","......MMM..MMM......",".....MMM....MMM.....",
+".....MMM....MMM.....",".....DDD....DDD.....","....DDDD....DDDD....",
+"...DDDD......DDDD..."];
+
+/* 魔将 ドルガ：角のある兜と、肩から垂れる長いマント */
+const B_DORUGA = [
+".......C....C.......","......CC....CC......","......CMMMMMMC......",
+"......MMMMMMMM......","......MEEMMEEM......","......MMMMMMMM......",
+".......MMMMMM.......","....AAAAMMMMAAAA....","...AAAAMMMMMMAAAA...",
+"...AAAMMMMMMMMAAA...","...AAAMMMDDMMMAAA...","...AAAMMMDDMMMAAA...",
+"...AAAMMMMMMMMAAA...","....AAMMMMMMMMAA....","....AAMMMMMMMMAA....",
+".....AMMMMMMMMA.....","......MMMMMMMM......","......MMM..MMM......",
+".....MMMM..MMMM.....",".....DDDD..DDDD.....","....DDDD....DDDD....",
+"...DDDDD....DDDDD..."];
+
+/* 覇王 ゼノヴァ：棘の冠と長い尾を持つ終焉の王 */
+const B_ZENOVA = [
+".....C..C..C..C.....",".....CCCCCCCCCC.....","......MMMMMMMM......",
+".....MMMMMMMMMM.....",".....MMEEMMEEMM.....",".....MMMMMMMMMM.....",
 "......MMMMMMMM......",".......MMMMMM.......","...AAAMMMMMMMMAAA...",
 "..AAAAMMMMMMMMAAAA..","..AAAAMMMDDMMMAAAA..","..AAAAMMMDDMMMAAAA..",
 "...AAAMMMMMMMMAAA...","....AAMMMMMMMMAA....",".....MMMMMMMMMM.....",
-".....MMMMMMMMMM.....",".....MMMM..MMMM.....","....MMMM....MMMM....",
-"....DDDD....DDDD....","....DDD......DDD....","...DDDD......DDDD...",
-"...DDD........DDD..."]];
+".....MMMMMMMMMM...DD",".....MMMM..MMMM..DD.","....MMMM....MMMM.DD.",
+"....MMM......MMM.D..","....DDD......DDD....","...DDDD......DDDD...",
+"..DDDDD......DDDDD.."];
+
 /* 各ボスは「絵」「配色（三形態）」「名前」「オーラ色」の組で定義する。
    絵を共有しても配色と名前が違えば別人として立つ。            */
 const BOSS = [
- { art:B_ART[0], px:PX+1, name:['鬼将 ガドラ','鬼将 ガドラ・改','狂鬼 ガドラ'],
+ { art:B_GADORA, px:PX+1, name:['鬼将 ガドラ','鬼将 ガドラ・改','狂鬼 ガドラ'],
    aura:['#ff8a3a','#ffb03a','#fff07a'],
    pal:[{M:'#8c3a3a',D:'#4a1d1d',A:'#c8603a',C:'#f0e0a0',E:'#ffee44'},
         {M:'#c04a20',D:'#5c2008',A:'#ff9a3a',C:'#fff0b0',E:'#fff'},
         {M:'#e8d24a',D:'#7a5a10',A:'#fff07a',C:'#fff',E:'#ff3a3a'}] },
  /* 武道会の決勝で待つ大男。精鋭兵の絵を倍の大きさで使う */
- { art:E_ELT[0], px:PX*2, name:['豪鬼 カルド','豪鬼 カルド・怒','鬼神 カルド'],
+ { art:B_KARUDO, px:PX+1, name:['豪鬼 カルド','豪鬼 カルド・怒','鬼神 カルド'],
    aura:['#ffd06a','#ffa040','#ff8080'],
-   pal:[{M:'#b07a2a',D:'#5a3a10',A:'#ffd06a',C:'#4de08a',E:'#ff4d4d'},
-        {M:'#c85a20',D:'#66240a',A:'#ffa040',C:'#7dffb0',E:'#ffe14d'},
+   pal:[{M:'#b07a2a',D:'#5a3a10',A:'#ffd06a',C:'#d0402a',E:'#ff4d4d'},
+        {M:'#c85a20',D:'#66240a',A:'#ffa040',C:'#e83a2a',E:'#ffe14d'},
         {M:'#e03a3a',D:'#701414',A:'#ff9090',C:'#fff',E:'#ffe14d'}] },
- { art:B_ART[1], px:PX+1, name:['翼鬼 ヴァルガ','翼鬼 ヴァルガ・蒼','天翼 ヴァルガ'],
+ { art:B_VARUGA, px:PX+1, name:['翼鬼 ヴァルガ','翼鬼 ヴァルガ・蒼','天翼 ヴァルガ'],
    aura:['#6a6ad0','#5ab8ff','#bdf2ff'],
    pal:[{M:'#3a3a7a',D:'#1d1d42',A:'#6a6ad0',C:'#a0a0f0',E:'#ff5577'},
         {M:'#2a6ac0',D:'#123050',A:'#5ab8ff',C:'#d0f0ff',E:'#ff88aa'},
         {M:'#8cf0ff',D:'#1a5a6a',A:'#ffffff',C:'#bdf2ff',E:'#ff3366'}] },
  /* 滅びの都を統べる魔将。ガドラと同じ体格だが色も名も別 */
- { art:B_ART[0], px:PX+1, name:['魔将 ドルガ','魔将 ドルガ・闇','冥王 ドルガ'],
+ { art:B_DORUGA, px:PX+1, name:['魔将 ドルガ','魔将 ドルガ・闇','冥王 ドルガ'],
    aura:['#7a4ad0','#a04aff','#ff6ad0'],
    pal:[{M:'#3a2a5a',D:'#1a1230',A:'#7a4ad0',C:'#c0a0ff',E:'#8cffb0'},
         {M:'#5a2a8c',D:'#2a0c48',A:'#a04aff',C:'#e0c0ff',E:'#aef8ff'},
         {M:'#2a1040',D:'#120620',A:'#ff6ad0',C:'#ffffff',E:'#8cffb0'}] },
- { art:B_ART[2], px:PX+1, name:['覇王 ゼノヴァ','覇王 ゼノヴァ・魔','終焉 ゼノヴァ'],
+ { art:B_ZENOVA, px:PX+1, name:['覇王 ゼノヴァ','覇王 ゼノヴァ・魔','終焉 ゼノヴァ'],
    aura:['#8a2fbf','#c04aff','#ff2fa8'],
    pal:[{M:'#2f2f38',D:'#17171c',A:'#8a2fbf',C:'#ffd24d',E:'#7ef0ff'},
         {M:'#4a2060',D:'#200a2c',A:'#c04aff',C:'#ffe07a',E:'#aef8ff'},
