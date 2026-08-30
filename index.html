@@ -296,8 +296,17 @@ const E_REG = [[
 "AAMMMMMMMMAA","AAMMMMMMMMAA","AAMMMMMMMMAA",".MMMMMMMMMM.","..MMMMMMMM..",
 "..MM....MM..","..DD....DD..",".DDD....DDD.","............"]];
 
+/* 豪腕兵：鉢巻と丸太のような腕を持つ武闘派。突進して殴りかかる */
+const E_BRW = [[
+"............","...MMMMMM...","..CCCCCCCC..","...MMMMMM...","..MEEMMEEM..",
+"...MMMMMM...",".AAMMMMMMAA.","AAAMMMMMMAAA","AAAMMDDMMAAA",".AAMMMMMMAA.",
+"...MM..MM...","...DD..DD...","..DDD..DDD..","............"],[
+"............","...MMMMMM...","..CCCCCCCC..","...MMMMMM...","..MEEMMEEM..",
+"...MMMMMM...","AAAMMMMMMAAA","AAAMMMMMMAAA",".AAMMDDMMAA.","..MMMMMMMM..",
+"..MM....MM..",".DD......DD.","DDD......DDD","............"]];
+
 const E_ART = {run:E_RUN, fly:E_FLY, shoot:E_SHO, elite:E_ELT,
-               bomb:E_BOM, twin:E_TWN, regen:E_REG};
+               bomb:E_BOM, twin:E_TWN, regen:E_REG, brawl:E_BRW};
 const EPAL = {
   run:   [{M:'#5d6a86',D:'#2b3346',A:'#8f9ec2',C:'#4de08a',E:'#ff4d4d'},
           {M:'#a4485c',D:'#4a1a26',A:'#ff8a9c',C:'#7dffb0',E:'#fff'}],
@@ -312,112 +321,23 @@ const EPAL = {
   twin:  [{M:'#4a3a7a',D:'#221a42',A:'#8a6ad8',C:'#c0a0ff',E:'#ff5aa0'},
           {M:'#8a3ad0',D:'#3c1060',A:'#d08aff',C:'#fff',E:'#ffe14d'}],
   regen: [{M:'#2f7a6a',D:'#123a32',A:'#5ac8a8',C:'#a0f0d8',E:'#ffd24d'},
-          {M:'#2fc890',D:'#0c4a36',A:'#8affd0',C:'#fff',E:'#ff6a4a'}]
+          {M:'#2fc890',D:'#0c4a36',A:'#8affd0',C:'#fff',E:'#ff6a4a'}],
+  brawl: [{M:'#b07a2a',D:'#5a3a10',A:'#ffd06a',C:'#d0402a',E:'#ff4d4d'},
+          {M:'#c85a20',D:'#66240a',A:'#ffa040',C:'#e83a2a',E:'#ffe14d'}]
 };
 const EAURA = {run:'#8f9ec2', fly:'#5ce8ff', shoot:'#b8f06a', elite:'#ff8a3a',
-               bomb:'#a8f04a', twin:'#c08aff', regen:'#5affc0'};
+               bomb:'#a8f04a', twin:'#c08aff', regen:'#5affc0', brawl:'#ffd06a'};
 const ENAME = {run:'走兵', fly:'飛兵', shoot:'砲兵', elite:'精鋭',
-               bomb:'自爆兵', twin:'分身体', regen:'再生体'};
+               bomb:'自爆兵', twin:'分身体', regen:'再生体', brawl:'豪腕兵'};
 const ESPR = {};
 for (const t in E_ART)
   ESPR[t] = [0,1].map(lv => E_ART[t].map(f => mk(f, EPAL[t][lv], PX)));
 
 /* ---------------- boss art ---------------- */
-/* 各ボスは体格から作り分ける。20x18〜22 のドットを px3 で焼くので、
-   雑魚（12x14 px2）やトレーニング勢（14x18 px3）より一回り大きく立つ。 */
+/* 各ボスは体格から作り分ける。トレーニングの対戦相手がそのまま
+   物語のボスも務めるので、定義はこの一箇所にまとめる。
+   絵は 14x18（px3）を基本とし、巨躯のバルグだけ 20x22 で一回り大きい。 */
 
-/* 鬼将 ガドラ：長い角と牙、棘の肩当てを持つ鬼の将 */
-const B_GADORA = [
-"..C..............C..","..CC............CC..","...CC..........CC...",
-"....CC.MMMMMM.CC....",".....CMMMMMMMMC.....","......MMMMMMMM......",
-".....MMEEMMEEMM.....",".....MMMMMMMMMM.....","......MCCMMCCM......",
-".......MMMMMM.......","..AAAAMMMMMMMMAAAA..",".AAAAAMMMMMMMMAAAAA.",
-".AAAAAMMMDDMMMAAAAA.","..AAAAMMMDDMMMAAAA..","...AAAMMMMMMMMAAA...",
-"....AAMMMMMMMMAA....",".....MMMMMMMMMM.....",".....MMMM..MMMM.....",
-"....MMMM....MMMM....","....DDD......DDD....","...DDDD......DDDD...",
-"..DDDDD......DDDDD.."];
-
-/* 豪鬼 カルド：角を持たない武闘家。鉢巻と丸太のような腕 */
-const B_KARUDO = [
-"....................","......MMMMMMMM......",".....CCCCCCCCCC.....",
-"......MMMMMMMM......",".....MMEEMMEEMM.....",".....MMMMMMMMMM.....",
-"......MMMMMMMM......",".......MMMMMM.......","..AAAAMMMMMMMMAAAA..",
-".AAAAAMMMMMMMMAAAAA.","AAAAAAMMMMMMMMAAAAAA","AAAAAAMMMDDMMMAAAAAA",
-"AAAAAAMMMDDMMMAAAAAA",".AAAAAMMMMMMMMAAAAA.","..AAAAMMMMMMMMAAAA..",
-"...DDDMMMMMMMMDDD...","......MMMMMMMM......","......MMM..MMM......",
-".....MMMM..MMMM.....",".....DDDD..DDDD.....","....DDDDD..DDDDD....",
-"...DDDDD....DDDDD..."];
-
-/* 翼鬼 ヴァルガ：広げた翼が体より大きい天空の鬼 */
-const B_VARUGA = [
-"AAA..............AAA","AAAA...C....C...AAAA","AAAAA..CMMMMC..AAAAA",
-"AAAAAA.MMMMMM.AAAAAA","AAAAAAMEEMMEEMAAAAAA","AAAAAAMMMMMMMMAAAAAA",
-"AAAAA..MMMMMM..AAAAA","AAAA....MMMM....AAAA","AAA.....MMMM.....AAA",
-"AA.....MMMMMM.....AA","......MMMDDMMM......","......MMMDDMMM......",
-"......MMMMMMMM......",".....CMMMMMMMMC.....","......MMMMMMMM......",
-".......MMMMMM.......","......MMM..MMM......",".....MMM....MMM.....",
-".....MMM....MMM.....",".....DDD....DDD.....","....DDDD....DDDD....",
-"...DDDD......DDDD..."];
-
-/* 魔将 ドルガ：角のある兜と、肩から垂れる長いマント */
-const B_DORUGA = [
-".......C....C.......","......CC....CC......","......CMMMMMMC......",
-"......MMMMMMMM......","......MEEMMEEM......","......MMMMMMMM......",
-".......MMMMMM.......","....AAAAMMMMAAAA....","...AAAAMMMMMMAAAA...",
-"...AAAMMMMMMMMAAA...","...AAAMMMDDMMMAAA...","...AAAMMMDDMMMAAA...",
-"...AAAMMMMMMMMAAA...","....AAMMMMMMMMAA....","....AAMMMMMMMMAA....",
-".....AMMMMMMMMA.....","......MMMMMMMM......","......MMM..MMM......",
-".....MMMM..MMMM.....",".....DDDD..DDDD.....","....DDDD....DDDD....",
-"...DDDDD....DDDDD..."];
-
-/* 覇王 ゼノヴァ：棘の冠と長い尾を持つ終焉の王 */
-const B_ZENOVA = [
-".....C..C..C..C.....",".....CCCCCCCCCC.....","......MMMMMMMM......",
-".....MMMMMMMMMM.....",".....MMEEMMEEMM.....",".....MMMMMMMMMM.....",
-"......MMMMMMMM......",".......MMMMMM.......","...AAAMMMMMMMMAAA...",
-"..AAAAMMMMMMMMAAAA..","..AAAAMMMDDMMMAAAA..","..AAAAMMMDDMMMAAAA..",
-"...AAAMMMMMMMMAAA...","....AAMMMMMMMMAA....",".....MMMMMMMMMM.....",
-".....MMMMMMMMMM...DD",".....MMMM..MMMM..DD.","....MMMM....MMMM.DD.",
-"....MMM......MMM.D..","....DDD......DDD....","...DDDD......DDDD...",
-"..DDDDD......DDDDD.."];
-
-/* 各ボスは「絵」「配色（三形態）」「名前」「オーラ色」の組で定義する。
-   絵を共有しても配色と名前が違えば別人として立つ。            */
-const BOSS = [
- { art:B_GADORA, px:PX+1, name:['鬼将 ガドラ','鬼将 ガドラ・改','狂鬼 ガドラ'],
-   aura:['#ff8a3a','#ffb03a','#fff07a'],
-   pal:[{M:'#8c3a3a',D:'#4a1d1d',A:'#c8603a',C:'#f0e0a0',E:'#ffee44'},
-        {M:'#c04a20',D:'#5c2008',A:'#ff9a3a',C:'#fff0b0',E:'#fff'},
-        {M:'#e8d24a',D:'#7a5a10',A:'#fff07a',C:'#fff',E:'#ff3a3a'}] },
- /* 武道会の決勝で待つ大男。精鋭兵の絵を倍の大きさで使う */
- { art:B_KARUDO, px:PX+1, name:['豪鬼 カルド','豪鬼 カルド・怒','鬼神 カルド'],
-   aura:['#ffd06a','#ffa040','#ff8080'],
-   pal:[{M:'#b07a2a',D:'#5a3a10',A:'#ffd06a',C:'#d0402a',E:'#ff4d4d'},
-        {M:'#c85a20',D:'#66240a',A:'#ffa040',C:'#e83a2a',E:'#ffe14d'},
-        {M:'#e03a3a',D:'#701414',A:'#ff9090',C:'#fff',E:'#ffe14d'}] },
- { art:B_VARUGA, px:PX+1, name:['翼鬼 ヴァルガ','翼鬼 ヴァルガ・蒼','天翼 ヴァルガ'],
-   aura:['#6a6ad0','#5ab8ff','#bdf2ff'],
-   pal:[{M:'#3a3a7a',D:'#1d1d42',A:'#6a6ad0',C:'#a0a0f0',E:'#ff5577'},
-        {M:'#2a6ac0',D:'#123050',A:'#5ab8ff',C:'#d0f0ff',E:'#ff88aa'},
-        {M:'#8cf0ff',D:'#1a5a6a',A:'#ffffff',C:'#bdf2ff',E:'#ff3366'}] },
- /* 滅びの都を統べる魔将。ガドラと同じ体格だが色も名も別 */
- { art:B_DORUGA, px:PX+1, name:['魔将 ドルガ','魔将 ドルガ・闇','冥王 ドルガ'],
-   aura:['#7a4ad0','#a04aff','#ff6ad0'],
-   pal:[{M:'#3a2a5a',D:'#1a1230',A:'#7a4ad0',C:'#c0a0ff',E:'#8cffb0'},
-        {M:'#5a2a8c',D:'#2a0c48',A:'#a04aff',C:'#e0c0ff',E:'#aef8ff'},
-        {M:'#2a1040',D:'#120620',A:'#ff6ad0',C:'#ffffff',E:'#8cffb0'}] },
- { art:B_ZENOVA, px:PX+1, name:['覇王 ゼノヴァ','覇王 ゼノヴァ・魔','終焉 ゼノヴァ'],
-   aura:['#8a2fbf','#c04aff','#ff2fa8'],
-   pal:[{M:'#2f2f38',D:'#17171c',A:'#8a2fbf',C:'#ffd24d',E:'#7ef0ff'},
-        {M:'#4a2060',D:'#200a2c',A:'#c04aff',C:'#ffe07a',E:'#aef8ff'},
-        {M:'#100c18',D:'#050308',A:'#ff2fa8',C:'#ffffff',E:'#ffe14d'}] }
-];
-BOSS.forEach(b => { b.spr = b.pal.map(p => mk(b.art, p, b.px)); });
-
-/* ---------------- トレーニングの対戦相手 ----------------
-   原作そのままではなく、それぞれの「型」を借りた独自のキャラクターとして作る。
-   絵は 14x18。ボスと同じ仕組みに乗せるので三段階の配色を持つ。
---------------------------------------------------------- */
 const T_ZAI = [                                   /* 培兵：小柄で自爆する尖兵 */
 "..............","..............","..............","....CCCCCC....",
 "...CMMMMMMC...","..CMMEEEEMMC..","..CMMMMMMMMC..","...MMMMMMMM...",
@@ -455,7 +375,38 @@ const T_MAG = [                                   /* 大魔王：触角とマン
 "...AAMMMMAA...","....MMMMMM....","....MM..MM....","...DDD..DDD...",
 "..DDDD..DDDD..",".............."];
 
-/* 相手ごとの持ち技。updateBoss がこの文字列を見て行動を足す */
+/* 重戦士 ナグバ：坊主頭に口ひげ、分厚い肩当ての大男 */
+const T_NAG = [
+"..............","..............","....MMMMMM....","...MMMMMMMM...",
+"...MEEMMEEM...","...MMMMMMMM...","....MCCCCM....","....MMMMMM....",
+".AAAMMMMMMAAA.","AAAAMMMMMMAAAA","AAAAMMDDMMAAAA",".AAAMMMMMMAAA.",
+"...MMMMMMMM...","...MMM..MMM...","...MMM..MMM...","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+/* 狂戦士 バルグ：逆立つ髪と丸太のような腕。誰よりも大きい */
+const T_BAR = [
+".....C..C..C..C.....","....CCCCCCCCCCCC....","......MMMMMMMM......",
+"......MMMMMMMM......",".....MMEEMMEEMM.....",".....MMMMMMMMMM.....",
+"......MMMMMMMM......",".......MMMMMM.......","..AAAAMMMMMMMMAAAA..",
+".AAAAAMMMMMMMMAAAAA.","AAAAAAMMMMMMMMAAAAAA","AAAAAAMMMDDMMMAAAAAA",
+"AAAAAAMMMDDMMMAAAAAA",".AAAAAMMMMMMMMAAAAA.","..AAAAMMMMMMMMAAAA..",
+"...DDDMMMMMMMMDDD...","......MMMMMMMM......","......MMM..MMM......",
+".....MMMM..MMMM.....",".....DDDD..DDDD.....","....DDDDD..DDDDD....",
+"...DDDDD....DDDDD..."];
+/* 静王 ザレン：腕を組んだまま動かない。大きな眼だけが光る */
+const T_ZAR = [
+"..............","..............","....MMMMMM....","...MMMMMMMM...",
+"...MEEMMEEM...","...MMMMMMMM...","....MMMMMM....","...AMMMMMMA...",
+"..AAMMMMMMAA..","..AADDDDDDAA..","..AADDDDDDAA..","...AMMMMMMA...",
+"....MMMMMM....","....MM..MM....","....MM..MM....","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+/* 求道者 ソウガ：主人公と同じ型の道着に、逆立つ髪 */
+const T_SOU = [
+"...H..HH..H...","..HHHHHHHHHH..","..HHSSSSSSHH..","..HSSSSSSSSH..",
+"..HSEESSEESH..","...SSSSSSSS...","....SSSSSS....","....MMMMMM....",
+"..AAMMMMMMAA..",".AAAMMCCMMAAA.",".AAAMMCCMMAAA.","..AAMMMMMMAA..",
+"...MMMMMMMM...","...MMM..MMM...","...MMM..MMM...","...DDD..DDD...",
+"..DDDD..DDDD..",".............."];
+
 const TRAIN = [
  { art:T_ZAI, px:3, skill:'burst', label:'培兵 ザイバ',
    role:'追い詰めると自爆する尖兵。まずはここから',
@@ -465,6 +416,15 @@ const TRAIN = [
    pal:[{M:'#4e8c3a',D:'#204a18',A:'#8fd868',C:'#d8f0a0',E:'#ffe14d'},
         {M:'#6aa832',D:'#2c5a12',A:'#b8f04a',C:'#e8ffa0',E:'#ff8a3a'},
         {M:'#a8c42a',D:'#4a5a0c',A:'#ff6a3a',C:'#fff',E:'#ff3a3a'}] },
+
+ { art:T_NAG, px:3, skill:'nappa', label:'重戦士 ナグバ',
+   role:'地面を叩き割る大男。踏み込みの一撃が重い',
+   base:{hp:480, atk:.9, spd:.88},
+   name:['重戦士 ナグバ','重戦士 ナグバ・猛','鬼戦士 ナグバ'],
+   aura:['#c86a3a','#ff8a3a','#ff4d3a'],
+   pal:[{M:'#8a6a4a',D:'#3a2a18',A:'#c8a06a',C:'#2a2a3a',E:'#ffe14d'},
+        {M:'#a06a3a',D:'#4a2a10',A:'#e0b070',C:'#3a2a2a',E:'#ff8a3a'},
+        {M:'#c05a2a',D:'#5a2408',A:'#ffc890',C:'#4a2020',E:'#ff3a3a'}] },
 
  { art:T_SAI, px:3, skill:'prince', label:'戦王子 サイガ',
    role:'高速の格闘と気弾連射。追い込むと金色に燃え上がる',
@@ -502,6 +462,33 @@ const TRAIN = [
         {M:'#e878b0',D:'#8c2f60',A:'#ffc03a',C:'#ff5aa0',E:'#1a1a26'},
         {M:'#b0a0c0',D:'#4a3a5c',A:'#d04aff',C:'#ffffff',E:'#ff2f5a'}] },
 
+ { art:T_BAR, px:3, skill:'broly', label:'狂戦士 バルグ',
+   role:'戦うほどに気が膨れ上がる巨躯。長引かせるほど手が付けられない',
+   base:{hp:1150, atk:1.2, spd:1.0},
+   name:['狂戦士 バルグ','狂戦士 バルグ・怒','暴走体 バルグ'],
+   aura:['#8ae86a','#a8ff4a','#e8ff8a'],
+   pal:[{M:'#4a6a4a',D:'#1c301c',A:'#8ac86a',C:'#3a2a1a',E:'#ffe14d'},
+        {M:'#5a8a4a',D:'#22401c',A:'#a8e86a',C:'#6a5a1a',E:'#8affd0'},
+        {M:'#6aa84a',D:'#2a5218',A:'#d8ff8a',C:'#e8ff8a',E:'#ffffff'}] },
+
+ { art:T_ZAR, px:3, skill:'jiren', label:'静王 ザレン',
+   role:'腕を組んだまま動かない。気弾はほとんど通らない',
+   base:{hp:1250, atk:1.3, spd:.85},
+   name:['静王 ザレン','静王 ザレン・覚','極意 ザレン'],
+   aura:['#ff4d5a','#ff8a4a','#fff0a0'],
+   pal:[{M:'#8a3a3a',D:'#3a1414',A:'#c85a4a',C:'#e8d8a0',E:'#ffe14d'},
+        {M:'#a03a3a',D:'#481212',A:'#e86a4a',C:'#fff0c0',E:'#fff'},
+        {M:'#c04a3a',D:'#5a1a0c',A:'#ff9a6a',C:'#ffffff',E:'#8ce8ff'}] },
+
+ { art:T_SOU, px:3, skill:'goku', label:'求道者 ソウガ',
+   role:'こちらと同じ技を全て使う鏡合わせの相手。最後の壁',
+   base:{hp:1400, atk:1.25, spd:1.15},
+   name:['求道者 ソウガ','求道者 ソウガ・極','無双 ソウガ'],
+   aura:['#ff9c2e','#ffe14d','#8ce8ff'],
+   pal:[{H:'#1a1a26',S:'#f3c795',M:'#e8720c',D:'#2b2b3d',A:'#1e4fa0',C:'#2a2a3a',E:'#2a2a3a'},
+        {H:'#ffe14d',S:'#f3c795',M:'#f28a17',D:'#3a3320',A:'#2a6ad0',C:'#3a3320',E:'#2a2a3a'},
+        {H:'#bdf2ff',S:'#ffe4c4',M:'#ff9b2e',D:'#22384a',A:'#3a86e8',C:'#22384a',E:'#0f0f18'}] },
+
  { art:T_MAG, px:3, skill:'demon', label:'大魔王 マグラ',
    role:'伸びる腕と口砲、そして子鬼を吐き出す魔族の王',
    base:{hp:960, atk:1.15, spd:.92},
@@ -512,9 +499,8 @@ const TRAIN = [
         {M:'#3a6a4a',D:'#16301c',A:'#8c1a2a',C:'#ffffff',E:'#ffe14d'}] }
 ];
 /* トレーニングの相手もボス配列に載せてしまえば、変身も体力バーもそのまま動く */
-const TRAIN_I0 = BOSS.length;
-TRAIN.forEach(t => BOSS.push(t));
-BOSS.forEach(b => { if (!b.spr) b.spr = b.pal.map(p => mk(b.art, p, b.px)); });
+const BOSS = TRAIN, TRAIN_I0 = 0;
+BOSS.forEach(b => { b.spr = b.pal.map(p => mk(b.art, p, b.px)); });
 
 /* CPUの強さ。同じ相手でも体力・攻撃・速さ・思考の速さが変わる */
 const DIFF = [
@@ -613,7 +599,7 @@ const STAGES = [
  { name:'第一章  岩石の荒野', type:'field', bg:'rock', w:3000,
    sky:['#f2a24a','#7a4fa0','#2b1f45'],
    ground:'#5c3a22', ground2:'#3a2415', far:'#8c5a7a', near:'#4a2f4a',
-   boss:0, bossHp:460,
+   boss:1, bossHp:460,
    gap:[[560,90],[1180,110],[1980,120]],
    spike:[[860,70],[1620,80],[2380,60]],
    pl:[[380,400,90,12],[560,330,110,12],[760,400,90,12],[980,300,120,12],
@@ -626,13 +612,13 @@ const STAGES = [
           ['bomb',1100,0],['run',1150,0],['fly',1300,-200],['elite',1420,-190],
           ['bomb',1560,0],['run',1620,0],['shoot',1700,-290],['fly',1900,-150],
           ['run',2050,0],['twin',2150,0],['shoot',2250,-160],['fly',2400,-230],
-          ['elite',2600,0],['bomb',2650,0],['run',2700,0]] },
+          ['elite',2600,0],['bomb',2650,0],['brawl',2700,0]] },
 
  /* ===== 第二章：天下一武道会（闘技場・波状戦・場外あり） ===== */
  { name:'第二章  天下一武道会', type:'arena', bg:'arena', w:VW,
    sky:['#7ec8f0','#bfe4f7','#e8f4ff'],
    ground:'#c8a86a', ground2:'#8a6a38', far:'#a98a6e', near:'#7d6552',
-   boss:1, bossHp:640, bossY:404,
+   boss:2, bossHp:660, bossY:404,
    start:[210, 360],
    ring:[64, 352],                 /* 土俵の x と幅 */
    gap:[[0, 600]],                 /* 土俵の外は全て場外 */
@@ -643,14 +629,14 @@ const STAGES = [
    waves:[ ['run','run','fly'],
            ['bomb','bomb','shoot'],
            ['twin','fly','fly'],
-           ['elite','bomb','run'],
+           ['elite','brawl','run'],
            ['regen','shoot','twin'] ] },
 
  /* ===== 第三章：天空の塔（空中戦・地面なし） ===== */
  { name:'第三章  天空の塔', type:'sky', bg:'cloud', w:3200,
    sky:['#9fd8f5','#4f86c8','#1b3a6a'],
    ground:'#6a6a8c', ground2:'#3f3f5c', far:'#bcd8ee', near:'#8fb0d0',
-   boss:2, bossHp:780, bossY:392, bossX:[2832,3178],
+   boss:3, bossHp:820, bossY:392, bossX:[2832,3178],
    start:[70, 330],
    gap:[[0, 4000]],                /* 地面は無い。落ちれば雲の底 */
    spike:[],
@@ -666,13 +652,13 @@ const STAGES = [
           ['fly',900,-240],['elite',1000,-150],['fly',1180,-280],['shoot',1300,-200],
           ['twin',1450,-220],['fly',1600,-300],['bomb',1700,-160],['elite',1820,-250],
           ['fly',2000,-200],['shoot',2150,-260],['twin',2300,-180],['fly',2450,-320],
-          ['regen',2600,-200],['fly',2750,-240],['elite',2860,-120]] },
+          ['regen',2600,-200],['fly',2750,-240],['brawl',2860,-120]] },
 
  /* ===== 第四章：滅びの都（走破型） ===== */
  { name:'第四章  滅びの都', type:'field', bg:'city', w:3400,
    sky:['#1b1030','#2a1247','#08060f'],
    ground:'#2a2438', ground2:'#181426', far:'#3d2a5c', near:'#241a3a',
-   boss:3, bossHp:980,
+   boss:4, bossHp:1000,
    gap:[[420,140],[880,160],[1420,170],[1980,160],[2540,180]],
    spike:[[680,100],[1180,110],[1720,100],[2280,120],[2860,110]],
    pl:[[380,380,110,12],[560,300,100,12],[780,380,110,12],[880,290,120,12],
@@ -690,13 +676,75 @@ const STAGES = [
           ['elite',1660,-170],['bomb',1740,0],['run',1800,0],['shoot',1900,-190],
           ['twin',2000,0],['fly',2080,-280],['run',2200,0],['elite',2380,-340],
           ['regen',2500,0],['shoot',2560,-200],['fly',2700,-260],['bomb',2800,0],
-          ['run',2860,0],['elite',3000,-310],['twin',3100,0]] },
+          ['run',2860,0],['brawl',3000,-310],['twin',3100,0],['brawl',3200,0]] },
+
+ /* ===== 第五章：魔の花園（走破型・毒々しい紫の野） ===== */
+ { name:'第五章  魔の花園', type:'field', bg:'rock', w:3300,
+   sky:['#f0a0d0','#8a4a9a','#2a1038'],
+   ground:'#5a3a5c', ground2:'#38203a', far:'#b06ab0', near:'#6a3a6c',
+   boss:5, bossHp:1150,
+   gap:[[520,130],[1120,150],[1760,140],[2380,160],[2900,140]],
+   spike:[[760,90],[1400,100],[2050,90],[2620,100]],
+   pl:[[380,392,110,12],[560,310,100,12],[800,392,110,12],[1000,300,120,12],
+       [1240,370,100,12],[1460,286,110,12],[1700,368,110,12],[1900,300,100,12],
+       [2140,380,110,12],[2400,296,120,12],[2640,366,110,12],[2900,300,110,12],
+       [3120,360,120,12],
+       [680,196,110,12],[1300,166,120,12],[1880,186,110,12],[2500,150,130,12],
+       [3020,176,120,12]],
+   mv:[[520,236,80,12,1,0,130,0.9],[1160,206,80,12,0,1,130,0.85],
+       [1800,226,80,12,1,0,140,1.0],[2440,196,80,12,0,1,140,0.95],
+       [3000,216,80,12,1,0,130,0.9]],
+   spawn:[['twin',360,0],['regen',520,0],['fly',640,-220],['bomb',760,0],
+          ['shoot',880,-260],['twin',1020,0],['brawl',1180,0],['fly',1300,-240],
+          ['regen',1440,0],['elite',1600,-180],['twin',1740,0],['shoot',1880,-200],
+          ['bomb',2000,0],['fly',2160,-260],['brawl',2320,0],['regen',2480,0],
+          ['twin',2640,0],['fly',2800,-240],['elite',2960,-200],['brawl',3120,0]] },
+
+ /* ===== 第六章：燃える空（空中戦・灼けた大気） ===== */
+ { name:'第六章  燃える空', type:'sky', bg:'cloud', w:3300,
+   sky:['#ffd08a','#e0603a','#5a1a2a'],
+   ground:'#7a4a3a', ground2:'#4a2a20', far:'#ffc8a0', near:'#c07a5a',
+   boss:6, bossHp:1350, bossY:392, bossX:[2932,3278],
+   start:[70, 330],
+   gap:[[0, 4200]],
+   spike:[],
+   pl:[[40,378,120,14],[250,318,90,14],[430,246,90,14],[620,338,100,14],
+       [800,196,90,14],[990,300,100,14],[1170,158,90,14],[1360,278,100,14],
+       [1540,206,90,14],[1730,330,100,14],[1910,148,90,14],[2100,270,100,14],
+       [2280,188,90,14],[2470,320,100,14],[2650,140,90,14],[2830,240,110,14],
+       [2920,392,380,16]],
+   mv:[[350,228,80,12,0,1,120,0.85],[900,258,80,12,1,0,130,0.95],
+       [1450,178,80,12,0,1,140,0.9],[2000,218,80,12,1,0,140,1.05],
+       [2560,248,80,12,0,1,130,0.95]],
+   spawn:[['fly',300,-120],['fly',460,-200],['shoot',620,-160],['twin',780,-180],
+          ['fly',920,-240],['brawl',1000,-150],['fly',1190,-280],['shoot',1320,-200],
+          ['regen',1460,-220],['fly',1620,-300],['bomb',1720,-160],['elite',1840,-250],
+          ['fly',2020,-200],['shoot',2160,-260],['twin',2310,-180],['fly',2470,-320],
+          ['brawl',2620,-200],['fly',2760,-240],['elite',2870,-120]] },
+
+ /* ===== 第七章：力の大会場（闘技場・総力戦） ===== */
+ { name:'第七章  力の大会場', type:'arena', bg:'arena', w:VW,
+   sky:['#4a6ad0','#8aa0e8','#d8e4ff'],
+   ground:'#9aa0b8', ground2:'#5a6078', far:'#6a7aa8', near:'#48547a',
+   boss:7, bossHp:1500, bossY:404,
+   start:[210, 360],
+   ring:[56, 368],
+   gap:[[0, 600]],
+   spike:[],
+   pl:[[56,404,368,16],[62,292,72,12],[346,292,72,12],[196,192,88,12]],
+   mv:[[130,344,72,12,0,1,80,0.95],[280,344,72,12,0,1,80,1.1]],
+   spawn:[],
+   waves:[ ['brawl','fly','fly'],
+           ['elite','regen','bomb'],
+           ['twin','twin','brawl'],
+           ['regen','elite','fly','bomb'],
+           ['brawl','twin','elite','regen'] ] },
 
  /* ===== 終章：白の虚空（闘技場・最終決戦） ===== */
  { name:'終章  白の虚空', type:'arena', bg:'void', w:VW,
    sky:['#eef1f8','#c4cbdc','#9aa3bc'],
    ground:'#8f97b0', ground2:'#5f667e', far:'#d8deeb', near:'#b4bccd',
-   boss:4, bossHp:1250, bossY:404,
+   boss:8, bossHp:1800, bossY:404,
    start:[210, 360],
    ring:[48, 384],
    gap:[[0, 600]],
@@ -708,7 +756,7 @@ const STAGES = [
            ['regen','bomb','bomb'],
            ['twin','twin','shoot'],
            ['elite','regen','fly'],
-           ['twin','elite','bomb','shoot'] ] }
+           ['twin','brawl','elite','shoot'] ] }
 ];
 
 /* ---------------- state ---------------- */
@@ -1139,7 +1187,8 @@ const ET = {
   elite: {hp:92, w:24, h:28, spd:78,  score:420, touch:12, awake:.70},
   bomb:  {hp:20, w:24, h:28, spd:112, score:210, touch:6,  awake:.99},
   twin:  {hp:46, w:24, h:28, spd:82,  score:230, touch:9,  awake:.50},
-  regen: {hp:130,w:24, h:28, spd:42,  score:520, touch:11, awake:.35}
+  regen: {hp:130,w:24, h:28, spd:42,  score:520, touch:11, awake:.35},
+  brawl: {hp:76, w:24, h:28, spd:74,  score:300, touch:11, awake:.55}
 };
 function spawnEnemy(type, x, yoff, opt){
   const t = ET[type];
@@ -1222,11 +1271,12 @@ function awaken(e){
   debris(e.x+e.w/2, e.y+e.h, 5, '#c9b48a', 26);
   pop(e.x+e.w/2, e.y-10, ENAME[e.type]+' 覚醒', EAURA[e.type]);
 }
-function damage(e,d,kx){
+function damage(e,d,kx,ranged){
   if (!e.alive) return;
   if (e.isBoss && (e.morphT > 0 || e.state==='vanish')) return;  /* 変身中・瞬間移動中は無敵 */
   e.regT = 0;                                    /* 殴られている間は再生できない */
   if (e.isBoss && e.skill==='majin') d *= .62;   /* 弾力のある体は打撃が通りにくい */
+  if (e.isBoss && e.skill==='jiren' && ranged) d *= .26;  /* 気の壁。拳なら届く */
   e.hp -= d; e.hurtT = .14; e.vx = kx||0;
   part(e.x+e.w/2, e.y+e.h/2, '#ffe9a0', 6, 110, .3);
   pop(e.x+e.w/2, e.y-4, ''+Math.round(d), '#ffe14d');
@@ -1340,7 +1390,7 @@ function updateEnemies(dt){
           col:EAURA.regen, sz:rnd(2,4), g:0});
       }
     } else {  /* run / elite / bomb / twin : 地上を走って詰めてくる */
-      const rush = e.type==='bomb' ? 1.25 : 1;
+      const rush = e.type==='bomb' ? 1.25 : e.type==='brawl' ? 1.15 : 1;
       e.vx += (e.dir*T.spd*boost*rush - e.vx)*Math.min(1,dt*4);
       e.vy += 640*dt; e.y += e.vy*dt;
       const grounded = (e.stand=null, landOn(e, e.h, dt));
@@ -1361,6 +1411,15 @@ function updateEnemies(dt){
           if (Math.random()<.4) part(e.x+e.w/2, e.y+e.h/2, EAURA.bomb, 1, 60, .25);
           if (e.fuse<=0){ e.alive=false; explode(e);
             G.score += Math.round(ET.bomb.score*.5); }
+        }
+      }
+      if (e.type==='brawl' && e.lv && grounded){
+        e.cd -= dt;
+        if (e.cd<=0 && dist<150){ e.cd = rnd(1.6,2.6);
+          ring(e.x+e.w/2, e.y+e.h, 6, 90, EAURA.brawl, .4, true, 2.5);
+          G.shake = Math.max(G.shake, 8); SFX.punch();
+          if (p.invT<=0 && Math.abs((p.x+PW/2)-(e.x+e.w/2)) < 78 && p.onGround)
+            hurtPlayer(13, (p.x<e.x?-1:1)*200);
         }
       }
       if (e.type==='elite' && e.lv){
@@ -1394,9 +1453,11 @@ function spawnBoss(){
     w:sp.width-14, h:sp.height, vx:0, vy:0, dir:-1,
     hp:S.bossHp, maxHp:S.bossHp, alive:true, hurtT:0, anim:0,
     state:'idle', st:1.2, phase:1, morphT:0, tele:0, stand:null,
-    atkM:G.train?G.train.atk:1, spdM:G.train?G.train.spd:1,
+    atkM:G.train?G.train.atk:1, atkBase:G.train?G.train.atk:1,
+    spdM:G.train?G.train.spd:1,
     thinkM:G.train?G.train.think:1,
-    skill:BOSS[S.boss].skill||null, absorb:0, regT:0, burst:0, healed:false };
+    skill:BOSS[S.boss].skill||null, absorb:0, regT:0, burst:0, healed:false,
+    rage:0, stareCd:2.4, sp:0 };
   G.bossTrig = true; G.bossBanner = 2.2;
   SFX.boss(); G.shake = 16;
 }
@@ -1449,7 +1510,7 @@ function updateBoss(dt){
     return;
   }
 
-  const spdM = (1 + (b.phase-1)*.4) * (b.spdM||1);
+  const spdM = (1 + (b.phase-1)*.4) * (b.spdM||1) * (1 + (b.rage||0)*.30);
   const thinkM = b.thinkM||1;
 
   /* ---- 相手ごとの特性 ---- */
@@ -1472,6 +1533,26 @@ function updateBoss(dt){
           vy:Math.sin(a2)*150, life:.35, max:.35, col:'#5affc0', sz:3, g:0});
       }
       if (Math.random()<dt*1.4) pop(p.x, p.y-18, '気を吸われる！', '#5affc0');
+    }
+  }
+  if (b.skill==='broly'){
+    /* 狂戦士：戦いが長引くほど気が膨れ上がる */
+    b.rage = Math.min(1.6, (b.rage||0) + dt*0.055);
+    b.atkM = (b.atkBase||1) * (1 + b.rage*.45);
+    if (Math.random() < dt*3*b.rage)
+      part(b.x+rnd(0,b.w), b.y+b.h, '#a8ff4a', 1, 90, .5);
+    if (b.rage > .5 && Math.random() < dt*1.2)
+      ring(b.x+b.w/2, b.y+b.h, 6, 60+b.rage*50, '#a8ff4a', .4, true, 2);
+  }
+  if (b.skill==='jiren' && b.stareCd === undefined) b.stareCd = 2.4;
+  if (b.skill==='jiren'){
+    /* 静王：気の壁。飛び道具はほとんど通らないが、拳は届く */
+    b.stareCd -= dt;
+    if (Math.random() < dt*2){
+      const ang = Math.random()*Math.PI*2, r = 34;
+      G.parts.push({x:b.x+b.w/2+Math.cos(ang)*r, y:b.y+b.h/2+Math.sin(ang)*r,
+        vx:-Math.cos(ang)*40, vy:-Math.sin(ang)*40, life:.4, max:.4,
+        col:'#ff8a6a', sz:2, g:0});
     }
   }
   if (b.skill==='majin' && !b.healed && b.hp/b.maxHp < .34){
@@ -1524,6 +1605,13 @@ function updateBoss(dt){
     else if (b.skill==='majin'   && rs<.34){ b.state='candy';  b.st=.80; }
     else if (b.skill==='demon'   && rs<.26){ b.state='arm';    b.st=.70; }
     else if (b.skill==='demon'   && rs<.44){ b.state='summon'; b.st=.95; }
+    else if (b.skill==='nappa'   && rs<.40){ b.state='quake';  b.st=.85; b.vy=-300; }
+    else if (b.skill==='broly'   && rs<.36){ b.state='giant';  b.st=1.0; }
+    else if (b.skill==='jiren'   && rs<.34 && b.stareCd<=0){ b.state='stare'; b.st=.9; }
+    else if (b.skill==='goku'    && rs<.26){ b.state='spirit'; b.st=1.3; }
+    else if (b.skill==='goku'    && rs<.44){ b.state='vanish'; b.st=.40;
+      afterimg(bossSprite(b), b.x-7, b.y, b.dir>0, BOSS[b.idx].aura[b.phase-1], .35);
+      SFX.form(); }
   }
 
   if (b.state==='idle'){
@@ -1632,6 +1720,70 @@ function updateBoss(dt){
       ring(b.x+b.w/2, b.y+b.h*.5, 6, 80, '#8ae86a', .45);
       pop(b.x, b.y-12, '魔族召喚', '#8ae86a');
     }
+  } else if (b.state==='quake'){        /* 地割れ：跳んで地面を叩き割る */
+    b.vx += (b.dir*120*spdM - b.vx)*Math.min(1,dt*3);
+    if (b.st<=0 && b.vy===0){
+      b.state='idle'; b.st=rnd(.6,1.1)*thinkM;
+      G.shake=20; freeze(.08); SFX.boss();
+      ring(b.x+b.w/2, b.y+b.h, 8, 210, BOSS[b.idx].aura[b.phase-1], .6, true, 3.5);
+      debris(b.x+b.w/2, b.y+b.h, 16, '#c9b48a', 90);
+      pop(b.x, b.y-12, '地割れ！', BOSS[b.idx].aura[b.phase-1]);
+      /* 地面を伝って左右へ衝撃が走る */
+      for (const sg of [-1,1])
+        G.shots.push({x:b.x+b.w/2, y:b.y+b.h-14, w:18, h:14,
+          vx:sg*280, vy:0, dmg:15*(b.atkM||1), from:'e',
+          col:BOSS[b.idx].aura[b.phase-1], life:1.5, quake:1});
+      if (p.onGround && p.invT<=0 &&
+          Math.abs((p.x+PW/2)-(b.x+b.w/2)) < 110) hurtPlayer(16*(b.atkM||1), 0);
+    }
+  } else if (b.state==='giant'){        /* 巨大気弾：遅いが当たると重い */
+    b.vx *= .88;
+    if (Math.random()<.7) part(b.x+(b.dir>0?b.w:0), b.y+b.h*.42, '#a8ff4a', 2, 90, .35);
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.8,1.3)*thinkM;
+      const a2 = Math.atan2(dy,dx);
+      G.shots.push({x:b.x+(b.dir>0?b.w:-26), y:b.y+b.h*.36, w:26, h:26,
+        vx:Math.cos(a2)*150, vy:Math.sin(a2)*150,
+        dmg:(24+(b.rage||0)*14)*(b.atkM||1), from:'e',
+        col:'#a8ff4a', life:4, giant:1});
+      SFX.beam(); G.shake=12;
+      pop(b.x, b.y-12, '巨大気弾！', '#a8ff4a');
+    }
+  } else if (b.state==='stare'){        /* 気圧：睨むだけで押し返す */
+    b.vx *= .8;
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.9,1.4)*thinkM; b.stareCd = rnd(3.4,5.0)*thinkM;
+      G.shake=18; freeze(.06); SFX.boss(); speed(.4);
+      for (let i=0;i<3;i++)
+        ring(b.x+b.w/2, b.y+b.h/2, 10, 130+i*70, BOSS[b.idx].aura[b.phase-1], .5+i*.1);
+      pop(b.x, b.y-12, '気圧', BOSS[b.idx].aura[b.phase-1]);
+      const dd = Math.hypot((p.x+PW/2)-(b.x+b.w/2), (p.y+PH/2)-(b.y+b.h/2));
+      if (dd < 260){
+        p.vx = (p.x<b.x?-1:1)*420; p.vy = -180;
+        if (p.invT<=0) hurtPlayer(14*(b.atkM||1), (p.x<b.x?-1:1)*420);
+      }
+      /* 飛んでいる気弾は吹き散らされる */
+      G.shots = G.shots.filter(sh => sh.from!=='p');
+    }
+  } else if (b.state==='spirit'){       /* 大玉：頭上に気を集めて投げつける */
+    b.vx *= .9;
+    b.sp = (b.sp||0) + dt;
+    if (Math.random()<.9){
+      const ang = Math.random()*Math.PI*2, r = rnd(30,60);
+      G.parts.push({x:b.x+b.w/2+Math.cos(ang)*r, y:b.y-16+Math.sin(ang)*r,
+        vx:-Math.cos(ang)*r*3, vy:-Math.sin(ang)*r*3, life:.32, max:.32,
+        col:'#8ce8ff', sz:3, g:0});
+    }
+    G.shake = Math.max(G.shake, 3);
+    if (b.st<=0){
+      b.state='idle'; b.st=rnd(.9,1.4)*thinkM; b.sp=0;
+      const a2 = Math.atan2((p.y+PH/2)-(b.y-16), (p.x+PW/2)-(b.x+b.w/2));
+      G.shots.push({x:b.x+b.w/2-14, y:b.y-30, w:30, h:30,
+        vx:Math.cos(a2)*185, vy:Math.sin(a2)*185, dmg:28*(b.atkM||1), from:'e',
+        col:'#8ce8ff', life:4, giant:1, hom2:1});
+      SFX.beam(); G.shake=16; G.flash=.3;
+      pop(b.x, b.y-22, '大気玉！！', '#8ce8ff');
+    }
   } else if (b.state==='vanish'){
     /* 瞬間移動で背後を取る */
     b.vx = 0; b.vy = 0;
@@ -1671,6 +1823,13 @@ function updateShots(dt){
     s.life -= dt; s.x += s.vx*dt; s.y += s.vy*dt;
     if (Math.random()<.5) G.parts.push({x:s.x+s.w/2,y:s.y+s.h/2,vx:rnd(-14,14),
       vy:rnd(-14,14),life:.22,max:.22,col:s.col,sz:2,g:0});
+    /* 大気玉はゆっくりと、しかし確実に追ってくる */
+    if (s.hom2){
+      const a4 = Math.atan2((p.y+PH/2)-s.y, (p.x+PW/2)-s.x);
+      const sp4 = Math.hypot(s.vx,s.vy);
+      s.vx += (Math.cos(a4)*sp4 - s.vx)*Math.min(1,dt*0.9);
+      s.vy += (Math.sin(a4)*sp4 - s.vy)*Math.min(1,dt*0.9);
+    }
     /* 輪気斬は回りながらしつこく追ってくる */
     if (s.disc){
       s.spin = (s.spin||0) + dt*13;
@@ -1695,9 +1854,9 @@ function updateShots(dt){
     }
     if (s.from==='p'){
       for (const e of G.enemies) if (e.alive && aabb(s,box(e))){
-        damage(e,s.dmg,s.vx*.4); s.life=0; part(s.x,s.y,s.col,10,130,.35); break; }
+        damage(e,s.dmg,s.vx*.4,true); s.life=0; part(s.x,s.y,s.col,10,130,.35); break; }
       if (s.life>0 && G.boss && G.boss.alive && aabb(s,box(G.boss))){
-        damage(G.boss,s.dmg,0); s.life=0; part(s.x,s.y,s.col,12,140,.35); }
+        damage(G.boss,s.dmg,0,true); s.life=0; part(s.x,s.y,s.col,12,140,.35); }
     } else if (p.invT<=0 && aabb(s,box(p))){
       hurtPlayer(s.dmg, s.vx>0?130:-130); s.life=0; part(s.x,s.y,s.col,10,120,.35);
       if (s.candy){        /* 菓子にされ、しばらく力が出ない */
@@ -1765,7 +1924,7 @@ function updateBeams(dt){
     if (!G.clash){
       if (!b.enemy){
         const tick=(o,key)=>{ const last=b.hits.get(key)||0;
-          if (G.t-last>.12){ b.hits.set(key,G.t); damage(o,b.dmg,b.dir*40); } };
+          if (G.t-last>.12){ b.hits.set(key,G.t); damage(o,b.dmg,b.dir*40,true); } };
         G.enemies.forEach((e,i)=>{ if (e.alive && aabb(hb,box(e))) tick(e,'e'+i); });
         if (G.boss && G.boss.alive && aabb(hb,box(G.boss))) tick(G.boss,'b');
       } else if (p.invT<=0 && aabb(hb,box(p))) hurtPlayer(20, b.dir*180);
@@ -2166,6 +2325,29 @@ function drawWorld(){
 
   for (const s of G.shots){
     ctx.save(); ctx.globalCompositeOperation='lighter';
+    if (s.giant){                      /* 巨大な気の玉 */
+      const cx2 = s.x+s.w/2, cy2 = s.y+s.h/2, r2 = s.w/2;
+      ctx.globalAlpha=.45; ctx.fillStyle=s.col;
+      ctx.beginPath(); ctx.arc(cx2,cy2,r2*1.6+Math.sin(G.t*20)*2,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha=.9;
+      ctx.beginPath(); ctx.arc(cx2,cy2,r2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.arc(cx2,cy2,r2*.5,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      auraBolts(s.x-6, s.y-6, s.w+12, s.h+12, s.col, 2);
+      continue;
+    }
+    if (s.quake){                      /* 地を走る衝撃 */
+      ctx.globalAlpha=.85; ctx.fillStyle=s.col;
+      for (let k=0;k<3;k++){
+        const hh = 10+k*7+Math.sin(G.t*30+k)*3;
+        ctx.fillRect(s.x+k*5, s.y+s.h-hh, 4, hh);
+      }
+      ctx.fillStyle='#fff'; ctx.globalAlpha=.6;
+      ctx.fillRect(s.x, s.y+s.h-4, s.w, 4);
+      ctx.restore();
+      continue;
+    }
     if (s.disc){                       /* 回転する気の円盤 */
       ctx.translate(s.x+s.w/2, s.y+s.h/2); ctx.rotate(s.spin||0);
       ctx.globalAlpha=.5; ctx.strokeStyle=s.col; ctx.lineWidth=6;
@@ -2362,7 +2544,7 @@ function startFight(){ ov.classList.add('hide'); hideMenu(); }
 function showSelect(){
   mode='select'; ov.classList.remove('hide');
   ovTtl.textContent='トレーニング'; ovSub.textContent='SELECT OPPONENT';
-  ovMsg.innerHTML='一対一の他流試合。戦う相手を選べ。';
+  ovMsg.innerHTML='一対一の他流試合。戦う相手を選べ。<br>ここに並ぶ顔ぶれが、物語のボスでもある。';
   ovGo.style.display='none';
   ovHint.innerHTML='溜め＋気弾＝<b>輪気斬</b>／溜め＋攻撃＝<b>閃光拳</b><br>'+
     '相手はCPU。次の画面で強さを three段階から選ぶ'.replace('three','三');
@@ -2413,10 +2595,11 @@ function showTitle(){
     { name:'トレーニング',   cls:'wide', act: showSelect }
   ]);
   ovTtl.textContent='烈気伝'; ovSub.textContent='RETSUKIDEN';
-  ovMsg.innerHTML='荒野 → <b>天下一武道会</b> → <b>天空の塔</b> → 滅びの都 → 白の虚空。<br>'+
-    '<b>四段変身</b>と<b>舞空術</b>で戦い、離れた敵には<b>瞬移打</b>。<br>'+
-    '光線同士がぶつかれば<b>気の激突</b>。連打で押し勝て。';
-  ovHint.innerHTML='<b>トレーニング</b>は6人の相手と一対一。強さは三段階<br>'+
+  ovMsg.innerHTML='全8章。荒野 → 武道会 → 天空の塔 → 滅びの都 →<br>'+
+    '魔の花園 → 燃える空 → 力の大会場 → <b>白の虚空</b>。<br>'+
+    '<b>四段変身</b>と<b>舞空術</b>で戦い、離れた敵には<b>瞬移打</b>。'; 
+  ovHint.innerHTML='<b>トレーニング</b>は10人の相手と一対一。強さは三段階<br>'+
+    '章のボスは、そのトレーニングの相手が順に立ちはだかる<br>'+
     '溜め＋気弾＝<b>輪気斬</b>／溜め＋攻撃＝<b>閃光拳</b><br>'+
     '武道会と虚空は<b>波状戦</b>。土俵から落とせば場外で一撃<br>'+
     '天空の塔には地面が無い。落ちる前に飛べ<br>'+
